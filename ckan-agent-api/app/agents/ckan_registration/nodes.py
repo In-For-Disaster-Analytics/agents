@@ -1219,33 +1219,6 @@ def _preview_lines(text: str, limit: int = 6) -> list[str]:
     return lines
 
 
-def _extract_keywords(text: str) -> list[str]:
-    candidates = {
-        "ckan",
-        "csv",
-        "dataset",
-        "folium",
-        "geojson",
-        "geopandas",
-        "geospatial",
-        "hydrology",
-        "jupyter",
-        "map",
-        "mapping",
-        "modflow",
-        "netcdf",
-        "notebook",
-        "pandas",
-        "raster",
-        "shapefile",
-        "tacc",
-        "texas",
-        "visualization",
-    }
-    lower = text.lower()
-    return sorted(keyword for keyword in candidates if re.search(rf"\b{re.escape(keyword)}\b", lower))
-
-
 def _text_metadata(path: Path, mime_type: str) -> dict[str, Any]:
     text, encoding, truncated = _read_text_sample(path)
     metadata: dict[str, Any] = {
@@ -1253,7 +1226,6 @@ def _text_metadata(path: Path, mime_type: str) -> dict[str, Any]:
         "sample_truncated": truncated,
         "line_count": _count_lines(path),
         "preview": _preview_lines(text),
-        "keywords": _extract_keywords(text),
     }
     if heading_match := re.search(r"(?m)^\s*#{1,6}\s+(.+?)\s*$", text):
         metadata["first_heading"] = heading_match.group(1).strip()[:180]
@@ -1339,7 +1311,6 @@ def _json_metadata(path: Path) -> dict[str, Any]:
                 "kernelspec": (data.get("metadata") or {}).get("kernelspec") or {},
                 "python_imports": imports,
                 "markdown_headings": headings[:10],
-                "keywords": _extract_keywords(code_text + "\n" + markdown_text),
             }
         }
 
@@ -1493,7 +1464,6 @@ def _analyze_inline_file(item: dict[str, Any]) -> dict[str, Any]:
         "text": {
             "line_count": len(content.splitlines()),
             "preview": _preview_lines(content),
-            "keywords": _extract_keywords(content),
         },
     }
     if report["extension"] in TABULAR_EXTENSIONS:
@@ -1549,6 +1519,42 @@ def _url_report_from_url(url: str) -> dict[str, Any]:
         "name": Path(parsed.path).name or parsed.netloc,
         "format": Path(parsed.path).suffix.lower().lstrip(".").upper() or "URL",
     }
+
+
+def _remote_resource_evidence(request: dict[str, Any]) -> list[dict[str, Any]]:
+    raw = request.get("remote_resources") or []
+    reports: list[dict[str, Any]] = []
+    for item in raw:
+        if isinstance(item, str):
+            url = item.strip()
+            name = ""
+            fmt = ""
+            description = ""
+        elif isinstance(item, dict):
+            url = str(item.get("url") or "").strip()
+            name = str(item.get("name") or "").strip()
+            fmt = str(item.get("format") or "").strip().upper()
+            description = str(item.get("description") or "").strip()
+        else:
+            continue
+        if not url:
+            continue
+        parsed = urlparse(url)
+        bare_url = url.split("?")[0]
+        inferred_name = Path(parsed.path).name or Path(bare_url).name or parsed.netloc or url
+        inferred_format = Path(bare_url).suffix.lstrip(".").upper() or "URL"
+        reports.append(
+            {
+                "source": "remote_resource",
+                "url": url,
+                "domain": parsed.netloc,
+                "path": parsed.path,
+                "name": name or inferred_name,
+                "format": fmt or inferred_format,
+                "description": description,
+            }
+        )
+    return reports
 
 
 def _load_saved_metadata_context(
@@ -1651,12 +1657,11 @@ def _guess_dataset_metadata(
 
     tags: set[str] = set()
     formats: set[str] = set()
+    dataset_tags = dataset.get("tags") if isinstance(dataset.get("tags"), list) else []
+    tags.update(str(tag) for tag in dataset_tags if str(tag or "").strip())
     for report in reports:
         if report.get("format"):
             formats.add(str(report["format"]).lower())
-        for section_name in ("text", "notebook"):
-            section = report.get(section_name) or {}
-            tags.update(str(keyword) for keyword in section.get("keywords") or [])
         if report.get("geojson"):
             tags.update({"geojson", "geospatial"})
         if report.get("tabular"):
@@ -1782,12 +1787,16 @@ def _prompt_guided_metadata(
         prompt_info["reason"] = f"metadata_guide prompt could not be loaded: {exc}"
         return None, prompt_info
 
+    remote_resource_reports = _remote_resource_evidence(request)
+    file_metadata = file_reports + inline_reports
+    prompt_file_metadata = file_metadata + remote_resource_reports
     evidence = {
         "user_context": request.get("message") or "",
         "conversation_context": request.get("conversation_context") or {},
         "dataset_overrides": request.get("dataset") or {},
         "deterministic_guess": metadata_guess,
-        "file_metadata": file_reports + inline_reports,
+        "file_metadata": file_metadata,
+        "remote_resources": remote_resource_reports,
         "source_urls": url_reports,
         "warnings": warnings,
     }
@@ -1802,7 +1811,7 @@ def _prompt_guided_metadata(
     system_prompt = template.render(
         missing_fields=json.dumps(get_required_metadata_fields(_req_profile)),
         dataset_context=_json_for_prompt(metadata_guess),
-        file_metadata=_json_for_prompt(file_reports + inline_reports),
+        file_metadata=_json_for_prompt(prompt_file_metadata),
         user_context=str(request.get("message") or ""),
     )
     user_prompt = (
@@ -1850,17 +1859,19 @@ def _merge_prompt_metadata(
     merged = dict(metadata_guess)
     package = prompt_metadata.get("ckan_package") or {}
     if isinstance(package, dict):
+        ckan_package_fields = (
+            "title", "name", "notes", "url", "author", "author_email",
+            "maintainer", "maintainer_email", "license_id", "version",
+            "private", "tags", "spatial", "spatial_description",
+            "temporal_coverage_start", "temporal_coverage_end",
+        )
         if schema_profile is not None and hasattr(schema_profile, "fields"):
-            package_fields: tuple[str, ...] = tuple(
+            schema_fields = tuple(
                 str(f.get("key") or "") for f in schema_profile.fields if f.get("key")
             )
+            package_fields: tuple[str, ...] = tuple(dict.fromkeys(schema_fields + ckan_package_fields))
         else:
-            package_fields = (
-                "title", "name", "notes", "url", "author", "author_email",
-                "maintainer", "maintainer_email", "license_id", "version",
-                "private", "tags", "spatial", "spatial_description",
-                "temporal_coverage_start", "temporal_coverage_end",
-            )
+            package_fields = ckan_package_fields
         for key in package_fields:
             value = package.get(key)
             if value not in (None, "", [], {}):
@@ -2284,14 +2295,14 @@ def _resource_plan_from_reports(
             description = _clean_metadata_value(prompt_resource.get("description") or prompt_resource.get("reason"))
         description = description or _resource_description(report) or f"Uploaded file from {display_name}."
         text = report.get("text") if isinstance(report.get("text"), dict) else {}
-        keywords = text.get("keywords") or metadata_guess.get("tags") or []
+        resource_tags = metadata_guess.get("tags") or []
 
         plan.append(
             {
                 "resource_name": resource_name,
                 "resource_title": _title_from_text(Path(display_name).stem, "Resource"),
                 "resource_description": description,
-                "resource_tags": [str(tag) for tag in keywords],
+                "resource_tags": [str(tag) for tag in resource_tags],
                 "source_url": source_url,
                 "local_path": str(path),
                 "relative_path": display_name,
