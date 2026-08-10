@@ -76,7 +76,8 @@ def test_runner_reads_file_and_returns_metadata_report(tmp_path: Path) -> None:
     assert response.requires_action is None
     assert response.result["readable_file_count"] == 1
     assert response.result["metadata_guess"]["title"] == "Folium Mapping"
-    assert "folium" in response.result["metadata_guess"]["tags"]
+    assert response.result["metadata_guess"]["tags"] == []
+    assert "keywords" not in response.result["files"][0]["text"]
     assert "To analyze, I need to know where your data is" not in response.result["review_markdown"]
     assert "Ready to validate this with CKAN?" in response.result["review_markdown"]
     assert "Is this a new CKAN dataset" in response.result["review_markdown"]
@@ -110,11 +111,13 @@ def test_runner_starts_from_filename_hint_without_clarification(tmp_path: Path) 
 def test_metadata_guide_prompt_can_shape_metadata(monkeypatch: Any, tmp_path: Path) -> None:
     data_file = tmp_path / "folium_mapping.txt"
     data_file.write_text("# Source Evidence\n\nfolium map output", encoding="utf-8")
+    captured_user_prompts: list[str] = []
 
     class FakeCompletions:
         def create(self, **kwargs: Any) -> Any:
             assert "Core Rules" in kwargs["messages"][0]["content"]
             assert "Didn't the url get pulled from upstream?" in kwargs["messages"][1]["content"]
+            captured_user_prompts.append(kwargs["messages"][1]["content"])
             return type(
                 "Response",
                 (),
@@ -201,8 +204,92 @@ def test_metadata_guide_prompt_can_shape_metadata(monkeypatch: Any, tmp_path: Pa
     assert response.result["metadata_prompt"]["used"] is True
     assert response.result["metadata_guess"]["title"] == "Prompt Guided Folium Map"
     assert response.result["metadata_guess"]["name"] == "prompt-guided-folium-map"
+    assert response.result["metadata_guess"]["tags"] == ["folium", "prompted"]
+    assert '"keywords"' not in captured_user_prompts[0]
     assert response.result["prompt_metadata"]["needs_user_input"][0]["field"] == "author"
     assert "What should the author be?" in response.result["review_markdown"]
+
+
+def test_representative_tag_fixtures_use_evidence_without_keyword_candidates(
+    monkeypatch: Any,
+    tmp_path: Path,
+) -> None:
+    fixture_path = Path(__file__).with_name("ess_dive_ckan_test_datasets.json")
+    packages = [
+        dataset["ckan_package"]
+        for dataset in json.loads(fixture_path.read_text(encoding="utf-8"))["datasets"]
+    ]
+    captured_user_prompts: list[str] = []
+
+    class FakeCompletions:
+        def create(self, **kwargs: Any) -> Any:
+            package = packages[len(captured_user_prompts)]
+            captured_user_prompts.append(kwargs["messages"][1]["content"])
+            tags = [tag["name"] for tag in package["tags"]]
+            payload = {
+                "status": "metadata_report",
+                "confidence": "high",
+                "ckan_package": {
+                    "title": package["title"],
+                    "name": package["name"],
+                    "notes": package["notes"],
+                    "tags": tags,
+                },
+                "resources": [],
+                "needs_user_input": [],
+                "evidence_summary": ["Representative benchmark fixture."],
+                "warnings": [],
+            }
+            return type(
+                "Response",
+                (),
+                {
+                    "choices": [
+                        type(
+                            "Choice",
+                            (),
+                            {"message": type("Message", (), {"content": json.dumps(payload)})()},
+                        )()
+                    ]
+                },
+            )()
+
+    class FakeOpenAI:
+        def __init__(self, **kwargs: Any) -> None:
+            self.chat = type("Chat", (), {"completions": FakeCompletions()})()
+
+    monkeypatch.setattr("app.llm.ChatOpenAI", None)
+    monkeypatch.setattr("app.llm.OpenAI", FakeOpenAI)
+    settings = Settings(
+        state_dir=tmp_path / "state",
+        checkpoint_db=tmp_path / "checkpoints.sqlite",
+        openai_api_key="test-key",
+    )
+
+    for package in packages:
+        result = nodes.build_file_metadata_report(
+            {
+                "message": f"Create CKAN metadata for this dataset: {package['title']}\n\n{package['notes']}",
+                "dataset": {
+                    "title": package["title"],
+                    "notes": package["notes"],
+                    "url": package["url"],
+                },
+                "remote_resources": package["resources"],
+            },
+            settings,
+        )
+        expected_tags = [tag["name"] for tag in package["tags"]]
+        assert result["metadata_prompt"]["used"] is True
+        assert result["metadata_guess"]["tags"] == expected_tags
+
+    assert len(captured_user_prompts) == 5
+    for package, prompt in zip(packages, captured_user_prompts, strict=True):
+        assert '"keywords"' not in prompt
+        assert '"remote_resources"' in prompt
+        first_resource = package["resources"][0]
+        assert first_resource["name"] in prompt
+        assert first_resource["description"] in prompt
 
 
 def test_prompt_package_url_is_visible_in_report(monkeypatch: Any, tmp_path: Path) -> None:

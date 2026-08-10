@@ -80,9 +80,11 @@ Return metadata for these fields when possible:
   - Use explicit value if present.
   - Otherwise `needs_user_input`.
 
-- `tags`: List of short lowercase tags.
-  - Extract from notebook keywords, code variables, domain terms, and file/resource descriptions.
-  - Avoid generic tags unless useful.
+- `tags`: List of short lowercase discovery tags.
+  - Generate tags directly from the provided evidence: notebook headings/imports, code variables, column names, file/resource names, formats, descriptions, URLs, and user context.
+  - Prefer specific domain terms, methods, instruments, data products, places, and file/product types over broad generic labels.
+  - Use concise slug-style phrases such as `drone-imagery`, `photogrammetry`, `modflow`, `netcdf`, or `water-quality`.
+  - Return roughly 3-8 tags when the evidence supports them. Omit unsupported tags.
   - Example: `["folium", "extensometer", "compaction", "subsidence", "upstream", "houston", "tutorial"]`
 
 - `spatial`: GeoJSON string or object if explicitly derivable.
