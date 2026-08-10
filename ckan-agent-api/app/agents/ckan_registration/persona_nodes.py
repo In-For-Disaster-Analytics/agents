@@ -324,7 +324,7 @@ _GEOCODE_FEATURE_TYPES = frozenset({
 })
 
 
-def _reverse_geocode(lat: float, lon: float, timeout: float = 5.0) -> str | None:
+def _local_reverse_geocode(lat: float, lon: float, timeout: float = 5.0) -> str | None:
     """Return a specific place name for (lat, lon) via Nominatim; None on any failure.
 
     Tries zoom=14 (neighbourhood/suburb) first, then falls back to zoom=10 (city/town)
@@ -408,6 +408,40 @@ def _reverse_geocode(lat: float, lon: float, timeout: float = 5.0) -> str | None
             if not is_coarse:
                 return result
     return result if result else None
+
+
+def _geo_mcp_reverse_geocode(lat: float, lon: float, settings: Settings) -> str | None:
+    """Return a place name from dso-geo's shared reverse_geocode tool, or None."""
+    if not settings.geo_mcp_enabled:
+        return None
+    try:
+        client = get_shared_client(
+            settings.geo_mcp_url,
+            shared_secret=settings.geo_mcp_shared_secret or None,
+            timeout=min(settings.mcp_timeout, 10.0),
+        )
+        result = client.call_tool("reverse_geocode", {"lat": lat, "lon": lon})
+        if isinstance(result, dict) and result.get("name"):
+            return str(result["name"])
+        reason = result.get("reason") if isinstance(result, dict) else ""
+        logger.info("[geo] dso-geo reverse_geocode returned no location_hint: %s", reason)
+    except Exception as exc:  # noqa: BLE001 - preserve evidence gathering on MCP failure
+        logger.warning("[geo] dso-geo reverse_geocode unavailable; using local fallback: %s", exc)
+    return None
+
+
+def _reverse_geocode(
+    lat: float,
+    lon: float,
+    timeout: float = 5.0,
+    settings: Settings | None = None,
+) -> str | None:
+    """Return a place name, preferring dso-geo MCP and falling back locally."""
+    if settings is not None:
+        hint = _geo_mcp_reverse_geocode(lat, lon, settings)
+        if hint:
+            return hint
+    return _local_reverse_geocode(lat, lon, timeout=timeout)
 
 
 # Matches DJI-style and common sensor filenames: DJI_YYYYMMDDHHMMSS_…
@@ -534,7 +568,7 @@ def _gather_evidence(request: dict[str, Any], settings: Settings) -> tuple[dict[
     if spatial is not None:
         bbox_str, centroid = spatial
         consolidated["bbox_geojson_str"] = bbox_str
-        hint = _reverse_geocode(centroid[0], centroid[1])
+        hint = _reverse_geocode(centroid[0], centroid[1], settings=settings)
         if hint:
             consolidated["location_hint"] = hint
 
