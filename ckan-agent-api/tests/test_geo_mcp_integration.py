@@ -12,6 +12,7 @@ from typing import Any
 
 import pytest
 
+from app.settings import Settings
 from app.tools.executor import (
     CompositeToolExecutor,
     GeoSyncExecutor,
@@ -161,3 +162,61 @@ def test_geo_persona_metadata_set_excludes_summary_and_status():
     assert "get_execution_status" not in GEO_PERSONA_METADATA_TOOLS
     # transforms are entirely disjoint from the persona metadata set
     assert not (GEO_PERSONA_METADATA_TOOLS & GEO_TRANSFORM_TOOLS)
+
+
+def test_persona_reverse_geocode_prefers_geo_mcp(monkeypatch):
+    from app.agents.ckan_registration import persona_nodes
+
+    class _Client:
+        def call_tool(self, name, args):
+            assert name == "reverse_geocode"
+            assert args == {"lat": 29.7, "lon": -98.1}
+            return {"name": "New Braunfels, Texas"}
+
+    monkeypatch.setattr(persona_nodes, "get_shared_client", lambda *a, **kw: _Client())
+    monkeypatch.setattr(persona_nodes, "_local_reverse_geocode", lambda *a, **kw: "fallback")
+
+    settings = Settings(geo_mcp_enabled=True)
+    assert persona_nodes._reverse_geocode(29.7, -98.1, settings=settings) == "New Braunfels, Texas"
+
+
+def test_persona_reverse_geocode_falls_back_when_geo_mcp_disabled(monkeypatch):
+    from app.agents.ckan_registration import persona_nodes
+
+    monkeypatch.setattr(persona_nodes, "_local_reverse_geocode", lambda *a, **kw: "Fallback, Texas")
+
+    settings = Settings(geo_mcp_enabled=False)
+    assert persona_nodes._reverse_geocode(29.7, -98.1, settings=settings) == "Fallback, Texas"
+
+
+def test_revise_reverse_geocode_raw_prefers_geo_mcp(monkeypatch):
+    from app.agents.ckan_registration import nodes
+
+    class _Client:
+        def call_tool(self, name, args):
+            assert name == "reverse_geocode"
+            assert args == {"lat": 29.7, "lon": -98.1, "zoom": 10}
+            return {
+                "name": "New Braunfels, Texas",
+                "display_name": "New Braunfels, Comal County, Texas",
+                "address": {"city": "New Braunfels", "state": "Texas"},
+            }
+
+    monkeypatch.setattr("app.tools.mcp_client.get_shared_client", lambda *a, **kw: _Client())
+    monkeypatch.setattr(nodes, "_nominatim_fetch_raw", lambda *a, **kw: {"display_name": "fallback"})
+
+    result = nodes._reverse_geocode_raw(Settings(geo_mcp_enabled=True), 29.7, -98.1, 10)
+    assert result == {
+        "display_name": "New Braunfels, Comal County, Texas",
+        "address": {"city": "New Braunfels", "state": "Texas"},
+        "name": "New Braunfels, Texas",
+        "class": "",
+        "type": "",
+    }
+
+
+def test_revise_reverse_geocode_raw_falls_back_when_geo_mcp_disabled(monkeypatch):
+    from app.agents.ckan_registration import nodes
+
+    monkeypatch.setattr(nodes, "_nominatim_fetch_raw", lambda lat, lon, zoom: {"display_name": "fallback"})
+    assert nodes._reverse_geocode_raw(Settings(geo_mcp_enabled=False), 29.7, -98.1, 10) == {"display_name": "fallback"}

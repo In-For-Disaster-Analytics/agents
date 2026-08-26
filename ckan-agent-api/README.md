@@ -106,7 +106,8 @@ See `docs/design/2026-06-29-integrate-dso-ckan-mcp.md` for the full design and r
 
 `GEO_MCP_ENABLED=true` adds the `dso-geo` server as a **second** MCP source (a flat
 tool-name router sends CKAN names to the CKAN server, geo names to the geo server, and
-everything else in-process). Geo runs GDAL on Tapis Abaco actors.
+everything else in-process). Geo provides synchronous reverse-geocoding tools and runs GDAL
+on Tapis Abaco actors.
 
 | Variable | Default | Description |
 |---|---|---|
@@ -119,6 +120,10 @@ everything else in-process). Geo runs GDAL on Tapis Abaco actors.
 
 Notes:
 
+- **Location hints prefer dso-geo reverse geocoding.** When a WGS84 bounds file is found,
+  the persona evidence builder calls `reverse_geocode` on dso-geo to seed
+  `consolidated_inputs.location_hint` for dataset-title drafting. If the geo MCP server is
+  disabled or unreachable, the agent falls back to its local Nominatim path.
 - **Personas get `gdalinfo_extract` only.** Because geo tools are async (submit →
   `execution_id` → poll), a synchronous wrapper submits and polls to completion, returning
   metadata as one tool result (or a `geo_not_ready` signal on timeout). `gdalinfo_summary`

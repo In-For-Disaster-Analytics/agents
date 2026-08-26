@@ -3259,6 +3259,34 @@ def _nominatim_fetch_raw(lat: float, lon: float, zoom: int, timeout: float = 6.0
     return None
 
 
+def _reverse_geocode_raw(settings: Settings, lat: float, lon: float, zoom: int) -> dict[str, Any] | None:
+    """Return raw-ish reverse geocode data, preferring dso-geo MCP when enabled."""
+    if settings.geo_mcp_enabled:
+        try:
+            from app.tools.mcp_client import get_shared_client
+
+            client = get_shared_client(
+                settings.geo_mcp_url,
+                shared_secret=settings.geo_mcp_shared_secret or None,
+                timeout=min(settings.mcp_timeout, 10.0),
+            )
+            result = client.call_tool("reverse_geocode", {"lat": lat, "lon": lon, "zoom": zoom})
+            if isinstance(result, dict) and (result.get("name") or result.get("address")):
+                display = str(result.get("display_name") or result.get("name") or "")
+                return {
+                    "display_name": display,
+                    "address": result.get("address") or {},
+                    "name": result.get("name") or "",
+                    "class": result.get("class") or "",
+                    "type": result.get("type") or "",
+                }
+            reason = result.get("reason") if isinstance(result, dict) else ""
+            logger.info("[revise_field] dso-geo reverse_geocode returned no data: %s", reason)
+        except Exception as exc:  # noqa: BLE001 - preserve title revision on MCP failure
+            logger.warning("[revise_field] dso-geo reverse_geocode unavailable; using local fallback: %s", exc)
+    return _nominatim_fetch_raw(lat, lon, zoom)
+
+
 def _update_field_with_llm(
     settings: Settings,
     field: str,
@@ -3315,7 +3343,7 @@ def _update_field_with_llm(
                 if calls:
                     zoom = max(1, min(18, int(calls[0].get("arguments", {}).get("zoom", 14))))
                     logger.info("[revise_field] reverse_geocode zoom=%d lat=%.4f lon=%.4f", zoom, lat, lon)
-                    geo_data = _nominatim_fetch_raw(lat, lon, zoom)
+                    geo_data = _reverse_geocode_raw(settings, lat, lon, zoom)
                     if geo_data:
                         display = geo_data.get("display_name") or ""
                         addr = geo_data.get("address") or {}

@@ -44,3 +44,11 @@ Thumbs.db
 .ruff_cache/
 .mypy_cache/
 .pytest_cache/
+
+# Agent/local runtime state
+.wolf/
+.claude/
+.codex/
+
+# LangGraph local runtime/checkpoints
+ckan-agent-api/.langgraph_api/
