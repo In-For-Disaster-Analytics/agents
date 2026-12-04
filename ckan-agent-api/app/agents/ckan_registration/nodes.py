@@ -2913,6 +2913,26 @@ def make_safe_apply_node(settings: Settings) -> Any:
         log_node_entry("apply", state, reason="Apply CKAN registration after dry-run and approval")
         request = dict(state.get("request") or {})
         session_id = str(request.get("session_id") or state.get("thread_id") or "")
+
+        # The approval → apply edge is unconditional, so the approval node's
+        # "approval_missing" (a resume with anything but REGISTER) still lands here.
+        # Write only with the approval in the request, as geo-apply does.
+        if request.get("approval") != APPLY_APPROVAL:
+            message = "Registration not approved. Review the dry-run, then send `REGISTER` to register."
+            output = {
+                "result": {
+                    "ok": False,
+                    "command": "apply",
+                    "status": "approval_missing",
+                    "message": message,
+                    "review_markdown": message,
+                    "session_id": session_id,
+                },
+                "status": "approval_missing",
+                "error": message,
+            }
+            log_node_exit("apply", output, next_node="END")
+            return output
         path = _state_path(settings, session_id)
         if not path.exists():
             message = f"No saved metadata state found for thread `{session_id}`. Create metadata before registering."
