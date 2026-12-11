@@ -1,0 +1,1202 @@
+[
+  {
+    "description": "Semantic search for DYNAMO model configurations.",
+    "inputSchema": {
+      "properties": {
+        "limit": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "limit"
+        },
+        "query": {
+          "title": "query",
+          "type": "string"
+        },
+        "region_id": {
+          "anyOf": [
+            {
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "region_id"
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "type": "object"
+    },
+    "name": "search_models"
+  },
+  {
+    "description": "Semantic search for standard variables (SVOs) known to the catalog.",
+    "inputSchema": {
+      "properties": {
+        "limit": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "limit"
+        },
+        "query": {
+          "title": "query",
+          "type": "string"
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "type": "object"
+    },
+    "name": "search_standard_variables"
+  },
+  {
+    "description": "List model configurations from the catalog.",
+    "inputSchema": {
+      "properties": {
+        "label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "label"
+        },
+        "page": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "page"
+        },
+        "tapis_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tapis Token"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "name": "list_models"
+  },
+  {
+    "description": "Get one model configuration with its inputs, outputs and parameter defaults.",
+    "inputSchema": {
+      "properties": {
+        "configuration_id": {
+          "title": "configuration_id",
+          "type": "string"
+        },
+        "tapis_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tapis Token"
+        }
+      },
+      "required": [
+        "configuration_id"
+      ],
+      "type": "object"
+    },
+    "name": "get_model_configuration"
+  },
+  {
+    "description": "Standard variables the SVO adapter knows.",
+    "inputSchema": {
+      "properties": {
+        "tapis_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tapis Token"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "name": "list_standard_variables"
+  },
+  {
+    "description": "SVO variables reachable from a registered data object via ETL chains.",
+    "inputSchema": {
+      "properties": {
+        "data_object_id": {
+          "title": "data_object_id",
+          "type": "string"
+        },
+        "tapis_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tapis Token"
+        }
+      },
+      "required": [
+        "data_object_id"
+      ],
+      "type": "object"
+    },
+    "name": "find_reachable_variables"
+  },
+  {
+    "description": "Given a source contract, list every target contract reachable by ETL.",
+    "inputSchema": {
+      "properties": {
+        "format": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "format"
+        },
+        "standard_variable_uri": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "standard_variable_uri"
+        },
+        "tapis_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tapis Token"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "unit"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "name": "find_targets_for_source"
+  },
+  {
+    "description": "Given a wanted target contract, list the source contracts that can reach it.",
+    "inputSchema": {
+      "properties": {
+        "format": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "format"
+        },
+        "standard_variable_uri": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "standard_variable_uri"
+        },
+        "tapis_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tapis Token"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "unit"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "name": "find_sources_for_target"
+  },
+  {
+    "description": "Find catalog datasets carrying the given SVO variable names.",
+    "inputSchema": {
+      "properties": {
+        "standard_variable_names": {
+          "title": "standard_variable_names",
+          "type": "array"
+        },
+        "tapis_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tapis Token"
+        }
+      },
+      "required": [
+        "standard_variable_names"
+      ],
+      "type": "object"
+    },
+    "name": "find_datasets"
+  },
+  {
+    "description": "Registered data objects with each variable's SVO uri, unit and format.",
+    "inputSchema": {
+      "properties": {
+        "tapis_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tapis Token"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "name": "list_data_objects"
+  },
+  {
+    "description": "The ETL registry: each piece with its input and output contracts.",
+    "inputSchema": {
+      "properties": {
+        "tapis_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tapis Token"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "name": "list_etl_pieces"
+  },
+  {
+    "description": "Check whether data can feed a model.",
+    "inputSchema": {
+      "properties": {
+        "confirm": {
+          "default": false,
+          "title": "Confirm",
+          "type": "boolean"
+        },
+        "dry_run": {
+          "default": true,
+          "title": "Dry Run",
+          "type": "boolean"
+        },
+        "model_configuration_id": {
+          "title": "model_configuration_id",
+          "type": "string"
+        },
+        "tapis_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tapis Token"
+        }
+      },
+      "required": [
+        "model_configuration_id"
+      ],
+      "type": "object"
+    },
+    "name": "check_readiness"
+  },
+  {
+    "description": "Plan a model run.",
+    "inputSchema": {
+      "properties": {
+        "model_configuration_id": {
+          "title": "model_configuration_id",
+          "type": "string"
+        },
+        "tapis_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tapis Token"
+        }
+      },
+      "required": [
+        "model_configuration_id"
+      ],
+      "type": "object"
+    },
+    "name": "plan_model_run"
+  },
+  {
+    "description": "Create an adapter plan.",
+    "inputSchema": {
+      "properties": {
+        "confirm": {
+          "default": false,
+          "title": "Confirm",
+          "type": "boolean"
+        },
+        "dry_run": {
+          "default": true,
+          "title": "Dry Run",
+          "type": "boolean"
+        },
+        "source": {
+          "title": "source",
+          "type": "string"
+        },
+        "tapis_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tapis Token"
+        }
+      },
+      "required": [
+        "source"
+      ],
+      "type": "object"
+    },
+    "name": "create_adapter_plan"
+  },
+  {
+    "description": "Create a configuration setup.",
+    "inputSchema": {
+      "properties": {
+        "confirm": {
+          "default": false,
+          "title": "Confirm",
+          "type": "boolean"
+        },
+        "dry_run": {
+          "default": true,
+          "title": "Dry Run",
+          "type": "boolean"
+        },
+        "model_configuration_id": {
+          "title": "model_configuration_id",
+          "type": "string"
+        },
+        "tapis_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tapis Token"
+        }
+      },
+      "required": [
+        "model_configuration_id"
+      ],
+      "type": "object"
+    },
+    "name": "create_configuration_setup"
+  },
+  {
+    "description": "Update setup parameters.",
+    "inputSchema": {
+      "properties": {
+        "confirm": {
+          "default": false,
+          "title": "Confirm",
+          "type": "boolean"
+        },
+        "dry_run": {
+          "default": true,
+          "title": "Dry Run",
+          "type": "boolean"
+        },
+        "setup_id": {
+          "title": "setup_id",
+          "type": "string"
+        },
+        "tapis_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tapis Token"
+        }
+      },
+      "required": [
+        "setup_id"
+      ],
+      "type": "object"
+    },
+    "name": "update_setup_parameters"
+  },
+  {
+    "description": "Create a standard variable.",
+    "inputSchema": {
+      "properties": {
+        "confirm": {
+          "default": false,
+          "title": "Confirm",
+          "type": "boolean"
+        },
+        "dry_run": {
+          "default": true,
+          "title": "Dry Run",
+          "type": "boolean"
+        },
+        "name": {
+          "title": "name",
+          "type": "string"
+        },
+        "tapis_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tapis Token"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "name": "create_standard_variable"
+  },
+  {
+    "description": "Create a model.",
+    "inputSchema": {
+      "properties": {
+        "confirm": {
+          "default": false,
+          "title": "Confirm",
+          "type": "boolean"
+        },
+        "dry_run": {
+          "default": true,
+          "title": "Dry Run",
+          "type": "boolean"
+        },
+        "name": {
+          "title": "name",
+          "type": "string"
+        },
+        "tapis_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tapis Token"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "name": "create_model"
+  },
+  {
+    "description": "Author a tapis_job ETL piece.",
+    "inputSchema": {
+      "properties": {
+        "confirm": {
+          "default": false,
+          "title": "Confirm",
+          "type": "boolean"
+        },
+        "dry_run": {
+          "default": true,
+          "title": "Dry Run",
+          "type": "boolean"
+        },
+        "name": {
+          "title": "name",
+          "type": "string"
+        },
+        "tapis_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tapis Token"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "name": "create_etl_piece"
+  },
+  {
+    "description": "Register a data object.",
+    "inputSchema": {
+      "properties": {
+        "confirm": {
+          "default": false,
+          "title": "Confirm",
+          "type": "boolean"
+        },
+        "dry_run": {
+          "default": true,
+          "title": "Dry Run",
+          "type": "boolean"
+        },
+        "name": {
+          "title": "name",
+          "type": "string"
+        },
+        "tapis_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tapis Token"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "name": "register_data_object"
+  },
+  {
+    "description": "Author a tapis_function ETL piece.",
+    "inputSchema": {
+      "properties": {
+        "confirm": {
+          "default": false,
+          "title": "Confirm",
+          "type": "boolean"
+        },
+        "dry_run": {
+          "default": true,
+          "title": "Dry Run",
+          "type": "boolean"
+        },
+        "name": {
+          "title": "name",
+          "type": "string"
+        },
+        "tapis_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tapis Token"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "name": "create_etl_function_piece"
+  },
+  {
+    "description": "Test an ETL piece.",
+    "inputSchema": {
+      "properties": {
+        "confirm": {
+          "default": false,
+          "title": "Confirm",
+          "type": "boolean"
+        },
+        "dry_run": {
+          "default": true,
+          "title": "Dry Run",
+          "type": "boolean"
+        },
+        "piece_id": {
+          "title": "piece_id",
+          "type": "string"
+        },
+        "tapis_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tapis Token"
+        }
+      },
+      "required": [
+        "piece_id"
+      ],
+      "type": "object"
+    },
+    "name": "test_etl_piece"
+  },
+  {
+    "description": "Remove an ETL function piece (owner only).",
+    "inputSchema": {
+      "properties": {
+        "confirm": {
+          "default": false,
+          "title": "Confirm",
+          "type": "boolean"
+        },
+        "dry_run": {
+          "default": true,
+          "title": "Dry Run",
+          "type": "boolean"
+        },
+        "piece_id": {
+          "title": "piece_id",
+          "type": "string"
+        },
+        "tapis_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tapis Token"
+        }
+      },
+      "required": [
+        "piece_id"
+      ],
+      "type": "object"
+    },
+    "name": "delete_etl_function_piece"
+  },
+  {
+    "description": "List publishers for a model.",
+    "inputSchema": {
+      "properties": {
+        "model_id": {
+          "title": "model_id",
+          "type": "string"
+        },
+        "tapis_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tapis Token"
+        }
+      },
+      "required": [
+        "model_id"
+      ],
+      "type": "object"
+    },
+    "name": "list_publishers"
+  },
+  {
+    "description": "Create a run plan.",
+    "inputSchema": {
+      "properties": {
+        "confirm": {
+          "default": false,
+          "title": "Confirm",
+          "type": "boolean"
+        },
+        "dry_run": {
+          "default": true,
+          "title": "Dry Run",
+          "type": "boolean"
+        },
+        "model_id": {
+          "title": "model_id",
+          "type": "string"
+        },
+        "tapis_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tapis Token"
+        }
+      },
+      "required": [
+        "model_id"
+      ],
+      "type": "object"
+    },
+    "name": "create_run_plan"
+  },
+  {
+    "description": "Get a plan.",
+    "inputSchema": {
+      "properties": {
+        "plan_id": {
+          "title": "plan_id",
+          "type": "string"
+        },
+        "tapis_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tapis Token"
+        }
+      },
+      "required": [
+        "plan_id"
+      ],
+      "type": "object"
+    },
+    "name": "get_plan"
+  },
+  {
+    "description": "Submit a run plan. Starts real compute on Tapis.",
+    "inputSchema": {
+      "properties": {
+        "confirm": {
+          "default": false,
+          "title": "Confirm",
+          "type": "boolean"
+        },
+        "dry_run": {
+          "default": true,
+          "title": "Dry Run",
+          "type": "boolean"
+        },
+        "plan_id": {
+          "title": "plan_id",
+          "type": "string"
+        },
+        "tapis_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tapis Token"
+        }
+      },
+      "required": [
+        "plan_id"
+      ],
+      "type": "object"
+    },
+    "name": "submit_run_plan"
+  },
+  {
+    "description": "Create and submit a scenario.",
+    "inputSchema": {
+      "properties": {
+        "confirm": {
+          "default": false,
+          "title": "Confirm",
+          "type": "boolean"
+        },
+        "dry_run": {
+          "default": true,
+          "title": "Dry Run",
+          "type": "boolean"
+        },
+        "model_id": {
+          "title": "model_id",
+          "type": "string"
+        },
+        "tapis_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tapis Token"
+        }
+      },
+      "required": [
+        "model_id"
+      ],
+      "type": "object"
+    },
+    "name": "create_scenario"
+  },
+  {
+    "description": "Generate an ETL workflow.",
+    "inputSchema": {
+      "properties": {
+        "confirm": {
+          "default": false,
+          "title": "Confirm",
+          "type": "boolean"
+        },
+        "dry_run": {
+          "default": true,
+          "title": "Dry Run",
+          "type": "boolean"
+        },
+        "source": {
+          "title": "source",
+          "type": "string"
+        },
+        "tapis_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tapis Token"
+        }
+      },
+      "required": [
+        "source"
+      ],
+      "type": "object"
+    },
+    "name": "generate_workflow"
+  },
+  {
+    "description": "Submit an ETL-only workflow.",
+    "inputSchema": {
+      "properties": {
+        "confirm": {
+          "default": false,
+          "title": "Confirm",
+          "type": "boolean"
+        },
+        "dry_run": {
+          "default": true,
+          "title": "Dry Run",
+          "type": "boolean"
+        },
+        "tapis_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tapis Token"
+        },
+        "workflow": {
+          "title": "workflow",
+          "type": "string"
+        }
+      },
+      "required": [
+        "workflow"
+      ],
+      "type": "object"
+    },
+    "name": "submit_etl_workflow"
+  },
+  {
+    "description": "List runs.",
+    "inputSchema": {
+      "properties": {
+        "limit": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "limit"
+        },
+        "tapis_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tapis Token"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "name": "list_runs"
+  },
+  {
+    "description": "Get run status.",
+    "inputSchema": {
+      "properties": {
+        "run_id": {
+          "title": "run_id",
+          "type": "string"
+        },
+        "tapis_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tapis Token"
+        }
+      },
+      "required": [
+        "run_id"
+      ],
+      "type": "object"
+    },
+    "name": "get_run_status"
+  },
+  {
+    "description": "Get run provenance.",
+    "inputSchema": {
+      "properties": {
+        "run_id": {
+          "title": "run_id",
+          "type": "string"
+        },
+        "tapis_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tapis Token"
+        }
+      },
+      "required": [
+        "run_id"
+      ],
+      "type": "object"
+    },
+    "name": "get_run_provenance"
+  },
+  {
+    "description": "Cancel a run.",
+    "inputSchema": {
+      "properties": {
+        "confirm": {
+          "default": false,
+          "title": "Confirm",
+          "type": "boolean"
+        },
+        "dry_run": {
+          "default": true,
+          "title": "Dry Run",
+          "type": "boolean"
+        },
+        "run_id": {
+          "title": "run_id",
+          "type": "string"
+        },
+        "tapis_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tapis Token"
+        }
+      },
+      "required": [
+        "run_id"
+      ],
+      "type": "object"
+    },
+    "name": "cancel_run"
+  }
+]

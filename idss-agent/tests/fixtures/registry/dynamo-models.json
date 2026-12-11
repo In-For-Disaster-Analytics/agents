@@ -1,0 +1,96 @@
+{
+  "_note": "Reconstructed from the 2026-12-09 catalog summary in the design spec; not a byte-for-byte capture. Formulation draft ids are shortened in the spec and carry a -fixture suffix here.",
+  "query": "fixture",
+  "results": [
+    {
+      "description": "Transcribes audio recordings to text.",
+      "id": "https://w3id.org/okn/i/mint/transcribe-only",
+      "label": "Transcribe only (v0.2.2)",
+      "standard_variables": [
+        {
+          "id": "https://w3id.org/okn/i/mint/recording_collection__audio",
+          "label": "recording_collection__audio",
+          "role": "input"
+        },
+        {
+          "id": "https://w3id.org/okn/i/mint/document_collection__text",
+          "label": "document_collection__text",
+          "role": "output"
+        },
+        {
+          "id": "https://w3id.org/okn/i/mint/recording_collection__transcription_report",
+          "label": "recording_collection__transcription_report",
+          "role": "output"
+        }
+      ]
+    },
+    {
+      "description": "Drafts a lexicon and science backbone from text (version one).",
+      "id": "https://w3id.org/okn/i/mint/a84f4f5e-fixture",
+      "label": "Formulation draft",
+      "standard_variables": [
+        {
+          "id": "https://w3id.org/okn/i/mint/document_collection__text",
+          "label": "document_collection__text",
+          "role": "input"
+        },
+        {
+          "id": "https://w3id.org/okn/i/mint/lexicon__term_set",
+          "label": "lexicon__term_set",
+          "role": "output"
+        },
+        {
+          "id": "https://w3id.org/okn/i/mint/science_backbone__domain_set",
+          "label": "science_backbone__domain_set",
+          "role": "output"
+        }
+      ]
+    },
+    {
+      "description": "Drafts a lexicon and science backbone from text (version two).",
+      "id": "https://w3id.org/okn/i/mint/f4cb9cba-fixture",
+      "label": "Formulation draft",
+      "standard_variables": [
+        {
+          "id": "https://w3id.org/okn/i/mint/document_collection__text",
+          "label": "document_collection__text",
+          "role": "input"
+        },
+        {
+          "id": "https://w3id.org/okn/i/mint/lexicon__term_set",
+          "label": "lexicon__term_set",
+          "role": "output"
+        },
+        {
+          "id": "https://w3id.org/okn/i/mint/science_backbone__domain_set",
+          "label": "science_backbone__domain_set",
+          "role": "output"
+        }
+      ]
+    },
+    {
+      "description": "Groundwater availability model setup.",
+      "id": "https://w3id.org/okn/i/mint/modflow_usg_setup_carrizo-wilcox-central",
+      "label": "MODFLOW-USG Carrizo-Wilcox (central) GAM",
+      "standard_variables": []
+    },
+    {
+      "description": "Speaker diarization of recordings.",
+      "id": "https://w3id.org/okn/i/mint/7c2c8d5f-fixture",
+      "label": "FastWhisper Speaker Diarization",
+      "standard_variables": [
+        {
+          "id": "https://w3id.org/okn/i/mint/stream_flow__discharge",
+          "label": "stream_flow__discharge",
+          "role": "input"
+        },
+        {
+          "id": "https://w3id.org/okn/i/mint/stream_flow__discharge",
+          "label": "stream_flow__discharge",
+          "role": "output"
+        }
+      ]
+    }
+  ],
+  "target": "model_configuration"
+}

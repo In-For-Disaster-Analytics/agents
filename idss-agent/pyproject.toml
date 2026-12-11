@@ -1,0 +1,34 @@
+[project]
+name = "idss-agent-trial"
+version = "0.1.0"
+description = "Bounded iDSS Deep Agents feasibility trial"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "deepagents==0.7.46",
+  "fastmcp>=3,<4",
+  "httpx>=0.27,<1",
+  "langchain-openai>=1.8.7,<2",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8,<10", "ruff>=0.15,<1"]
+
+[project.scripts]
+idss-trial = "idss_agent.cli:main"
+
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/idss_agent"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

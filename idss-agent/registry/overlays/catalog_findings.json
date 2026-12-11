@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "capability": "model:mint/modflow_usg_setup_carrizo-wilcox-central",
+      "report_to": "DYNAMO owner",
+      "summary": "The catalog records no input or output variables for this configuration, so it cannot be chained by variable."
+    },
+    {
+      "capability": "http:svo-adapter:GET:/dfc-targets",
+      "report_to": "DYNAMO owner",
+      "summary": "The route serves a bundled file, so it will not follow later changes to the CKAN PDF, and the records are not published in CKAN."
+    }
+  ],
+  "schema_version": "1"
+}

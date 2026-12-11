@@ -1,0 +1,306 @@
+[
+  {
+    "description": "List the dataset types the portal supports.",
+    "inputSchema": {
+      "properties": {},
+      "required": [],
+      "type": "object"
+    },
+    "name": "list_dataset_types"
+  },
+  {
+    "description": "Describe the metadata schema for one dataset type.",
+    "inputSchema": {
+      "properties": {
+        "dataset_type": {
+          "title": "dataset_type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "dataset_type"
+      ],
+      "type": "object"
+    },
+    "name": "describe_dataset_schema"
+  },
+  {
+    "description": "Search datasets on the CKAN portal.",
+    "inputSchema": {
+      "properties": {
+        "q": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "q"
+        },
+        "rows": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "rows"
+        },
+        "start": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "start"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "name": "package_search"
+  },
+  {
+    "description": "Fetch full metadata for a single dataset.",
+    "inputSchema": {
+      "properties": {
+        "id": {
+          "title": "id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "name": "package_show"
+  },
+  {
+    "description": "Find datasets relevant to a text query.",
+    "inputSchema": {
+      "properties": {
+        "limit": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "limit"
+        },
+        "query_text": {
+          "title": "query_text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "query_text"
+      ],
+      "type": "object"
+    },
+    "name": "find_relevant_datasets"
+  },
+  {
+    "description": "Fetch metadata for one resource.",
+    "inputSchema": {
+      "properties": {
+        "id": {
+          "title": "id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "name": "resource_show"
+  },
+  {
+    "description": "List organizations.",
+    "inputSchema": {
+      "properties": {},
+      "required": [],
+      "type": "object"
+    },
+    "name": "organization_list"
+  },
+  {
+    "description": "Show one organization.",
+    "inputSchema": {
+      "properties": {
+        "id": {
+          "title": "id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "name": "organization_show"
+  },
+  {
+    "description": "List groups.",
+    "inputSchema": {
+      "properties": {},
+      "required": [],
+      "type": "object"
+    },
+    "name": "group_list"
+  },
+  {
+    "description": "Describe what this portal and server support.",
+    "inputSchema": {
+      "properties": {},
+      "required": [],
+      "type": "object"
+    },
+    "name": "get_capabilities"
+  },
+  {
+    "description": "Validate dataset metadata against its schema.",
+    "inputSchema": {
+      "properties": {
+        "dataset_type": {
+          "title": "dataset_type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "dataset_type"
+      ],
+      "type": "object"
+    },
+    "name": "validate_metadata"
+  },
+  {
+    "description": "Create a dataset from schema-validated metadata.",
+    "inputSchema": {
+      "properties": {
+        "confirm": {
+          "default": false,
+          "title": "Confirm",
+          "type": "boolean"
+        },
+        "dataset_type": {
+          "title": "dataset_type",
+          "type": "string"
+        },
+        "dry_run": {
+          "default": true,
+          "title": "Dry Run",
+          "type": "boolean"
+        },
+        "tapis_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tapis Token"
+        }
+      },
+      "required": [
+        "dataset_type"
+      ],
+      "type": "object"
+    },
+    "name": "schema_create_package"
+  },
+  {
+    "description": "Update a dataset.",
+    "inputSchema": {
+      "properties": {
+        "confirm": {
+          "default": false,
+          "title": "Confirm",
+          "type": "boolean"
+        },
+        "dry_run": {
+          "default": true,
+          "title": "Dry Run",
+          "type": "boolean"
+        },
+        "id": {
+          "title": "id",
+          "type": "string"
+        },
+        "tapis_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tapis Token"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "name": "schema_update_package"
+  },
+  {
+    "description": "Add a resource to a dataset.",
+    "inputSchema": {
+      "properties": {
+        "confirm": {
+          "default": false,
+          "title": "Confirm",
+          "type": "boolean"
+        },
+        "dry_run": {
+          "default": true,
+          "title": "Dry Run",
+          "type": "boolean"
+        },
+        "package_id": {
+          "title": "package_id",
+          "type": "string"
+        },
+        "tapis_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tapis Token"
+        }
+      },
+      "required": [
+        "package_id"
+      ],
+      "type": "object"
+    },
+    "name": "schema_create_resource"
+  }
+]
