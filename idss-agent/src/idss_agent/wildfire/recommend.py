@@ -159,8 +159,15 @@ class RecommendAudit:
     accepted: list[dict[str, Any]] | None = None
     seen_tool_sets: list[list[str]] = field(default_factory=list)
     events: list[dict[str, Any]] = field(default_factory=list)
+    # Per model turn: what was sent (message count, characters) and the usage the provider reported.
+    # Sizes only, never content. A turn the provider refused has no token counts.
+    turns: list[dict[str, Any]] = field(default_factory=list)
+    # How many times one turn is asked again after the endpoint refused a broken tool call (0: never).
+    broken_call_retries: int = 0
 
-    def middleware(self):
+    def middleware(self, agent: str | None = None):
+        """Limits, pace, token counting and broken-call retries for every model turn. `agent` labels the turns
+        of one agent when a run has several (a coordinator and its helpers); all share this audit's limits."""
         from langchain.agents.middleware import wrap_model_call
 
         @wrap_model_call
@@ -172,12 +179,26 @@ class RecommendAudit:
             if self.pace is not None:
                 await self.pace.wait()
             self.model_turns += 1
-            try:
-                response = await handler(request)
-            except BaseException:
-                if self.budget is not None:
-                    self.budget.mark_unknown()
-                raise
+            turn = _request_size(request)
+            if agent is not None:
+                turn["agent"] = agent
+            self.turns.append(turn)
+            attempt = request
+            while True:
+                try:
+                    response = await handler(attempt)
+                    break
+                except BaseException as exc:
+                    note = broken_call_note(exc)
+                    if note and turn.get("broken_calls", 0) < self.broken_call_retries:
+                        # The endpoint could not read the reply, so it returned nothing and billed no
+                        # reported usage. Ask again, saying what went wrong.
+                        turn["broken_calls"] = turn.get("broken_calls", 0) + 1
+                        attempt = request.override(messages=[*request.messages, HumanMessage(content=note)])
+                        continue
+                    if self.budget is not None:
+                        self.budget.mark_unknown()
+                    raise
             for message in response.result or []:
                 usage = getattr(message, "usage_metadata", None) or {}
                 tokens = int(usage.get("total_tokens") or 0)
@@ -186,11 +207,62 @@ class RecommendAudit:
                         self.budget.mark_unknown()
                     raise TrialError("Inference provider did not report per-call token usage")
                 self.total_tokens += tokens
+                turn["input_tokens"] = int(usage.get("input_tokens") or 0)
+                turn["output_tokens"] = int(usage.get("output_tokens") or 0)
                 if self.budget is not None:
                     self.budget.record(tokens)
             return response
 
         return inspect_request
+
+
+BROKEN_CALL_NOTE = (
+    "Your previous reply could not be read: it started a tool call but did not complete it, so the model "
+    "endpoint refused it and nothing was run. Reply again. Make each tool call complete, with its arguments "
+    "as one valid JSON object, or answer in plain text."
+)
+UNPARSABLE_CALL_NOTE = (
+    "Your previous reply could not be read: the arguments of its tool call were not valid JSON ({detail}), so the "
+    "model endpoint refused it and nothing was run. Reply again with the same intent. Write the arguments as one "
+    "valid JSON object: double-quoted keys and strings, no comments, no trailing commas, every bracket closed."
+)
+
+# What the endpoint says when it cannot read a reply's tool call, and the note sent with the retry.
+_BROKEN_CALLS = (
+    ("did not complete it", BROKEN_CALL_NOTE),
+    ("Failed to parse tool call", UNPARSABLE_CALL_NOTE),
+)
+
+
+def broken_call_note(exc: BaseException) -> str | None:
+    """The note for a retry when the endpoint refused a reply because its tool call was half-written or not
+    valid JSON; None for any other failure."""
+    if getattr(exc, "status_code", None) != 400:
+        return None
+    text = str(getattr(exc, "message", exc))
+    for marker, note in _BROKEN_CALLS:
+        if marker in text:
+            detail = re.search(r"Expecting [^'\"]*?\(char \d+\)", text)
+            return note.format(detail=detail.group(0) if detail else "malformed JSON")
+    return None
+
+
+def is_broken_tool_call(exc: BaseException) -> bool:
+    """The endpoint refused a reply because its tool call could not be read."""
+    return broken_call_note(exc) is not None
+
+
+def _request_size(request: Any) -> dict[str, Any]:
+    """How big a model request is: its message count and characters, system prompt included."""
+    messages = list(getattr(request, "messages", None) or [])
+    chars = sum(len(m.content if isinstance(m.content, str) else str(m.content)) for m in messages)
+    system = getattr(request, "system_message", None) or getattr(request, "system_prompt", None)
+    if system is not None:
+        chars += len(getattr(system, "content", system) if not isinstance(system, str) else system)
+    for message in messages:
+        for call in getattr(message, "tool_calls", None) or []:
+            chars += len(str(call.get("args")))
+    return {"messages": len(messages), "chars": chars}
 
 
 def check_items(

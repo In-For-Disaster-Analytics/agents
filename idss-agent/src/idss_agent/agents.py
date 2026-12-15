@@ -130,6 +130,13 @@ class RunAudit:
         self.events.append(summary)
 
 
+def tools_allowed(audit: Any, names: frozenset[str]) -> bool:
+    """Whether a model may be shown exactly these tools: the audit's one expected set, or, for a run with
+    helper agents, one of its `allowed_tool_sets` (each agent's own set)."""
+    allowed = getattr(audit, "allowed_tool_sets", None) or (audit.expected_tools,)
+    return frozenset(names) in {frozenset(item) for item in allowed}
+
+
 class BoundedChatOpenAI(ChatOpenAI):
     """Reject any unexpected tool at the final model binding boundary."""
 
@@ -144,7 +151,7 @@ class BoundedChatOpenAI(ChatOpenAI):
             raise TrialError("Model tool audit was not configured")
         names = frozenset(_tool_name(item) for item in tools)
         audit.seen_tool_sets.append(sorted(names))
-        if names != audit.expected_tools:
+        if not tools_allowed(audit, names):
             raise TrialError(f"Model request exposed unexpected tools: {sorted(names)}")
         return super().bind_tools(tools, **kwargs)
 

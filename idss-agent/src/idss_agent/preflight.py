@@ -11,7 +11,7 @@ from langchain_core.messages import AIMessage, BaseMessage, ToolMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
 from pydantic import PrivateAttr
 
-from idss_agent.agents import run_case
+from idss_agent.agents import run_case, tools_allowed
 from idss_agent.services import digest
 
 
@@ -28,7 +28,7 @@ class StubModel(BaseChatModel):
         if self._audit is None:
             raise RuntimeError("Stub model audit was not configured")
         self._audit.seen_tool_sets.append(sorted(self._bound_names))
-        if frozenset(self._bound_names) != self._audit.expected_tools:
+        if not tools_allowed(self._audit, frozenset(self._bound_names)):
             raise RuntimeError(f"Stub model saw unexpected tools: {self._bound_names}")
         return self
 
