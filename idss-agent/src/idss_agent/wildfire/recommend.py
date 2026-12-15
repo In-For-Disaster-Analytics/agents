@@ -11,7 +11,8 @@ Checks on every proposal (spec test plan item 7):
 - each need ID is one of the summary's information needs;
 - each cited passage was returned by a search in this run *and* read in this run;
 - each analysis type is on the reviewed list, or is marked `unlisted:<slug>`;
-- capability IDs stay empty: the registry is not used in this slice.
+- capability IDs are never the model's: a listed type's IDs are copied from the reviewed list;
+  an unlisted type gets none.
 """
 
 from __future__ import annotations
@@ -52,7 +53,7 @@ PHASE_LIMITS = Limits()
 # One need per run: a fresh context each time, so every need gets searched and no single conversation grows long.
 # At least two searches and two reads: the first version (1 search, 1 read per need) cited the first hit, which shared
 # words with the need but not its meaning (mudslide debris for burned-home debris), 2026-12-10.
-NEED_LIMITS = Limits(model_turns=12, searches=4, reads=5, proposals=2, total_tokens=40_000, min_searches=2, min_reads=2)
+NEED_LIMITS = Limits(model_turns=16, searches=4, reads=5, proposals=2, total_tokens=60_000, min_searches=2, min_reads=2)
 MIN_SECONDS_BETWEEN_CALLS = 3.0  # at most 20 model calls a minute on Tejas
 RECURSION_LIMIT = 80  # graph steps; the model-turn guard is the real limit
 TOOLS = frozenset({"plan_searches", "search_literature", "read_passage", "propose_recommendations"})
@@ -174,8 +175,10 @@ class RecommendAudit:
         async def inspect_request(request, handler):
             if self.budget is not None:
                 self.budget.before_call()
-            if self.model_turns >= self.limits.model_turns or self.total_tokens >= self.limits.total_tokens:
-                raise TrialError("Model turn or token limit reached")
+            if self.model_turns >= self.limits.model_turns:
+                raise TrialError(f"Model turn limit reached ({self.limits.model_turns} turns)")
+            if self.total_tokens >= self.limits.total_tokens:
+                raise TrialError(f"Token limit reached ({self.limits.total_tokens} tokens)")
             if self.pace is not None:
                 await self.pace.wait()
             self.model_turns += 1
@@ -207,6 +210,7 @@ class RecommendAudit:
                         self.budget.mark_unknown()
                     raise TrialError("Inference provider did not report per-call token usage")
                 self.total_tokens += tokens
+                turn["reply"] = reply_kind(message)
                 turn["input_tokens"] = int(usage.get("input_tokens") or 0)
                 turn["output_tokens"] = int(usage.get("output_tokens") or 0)
                 if self.budget is not None:
@@ -214,6 +218,20 @@ class RecommendAudit:
             return response
 
         return inspect_request
+
+
+def reply_kind(message) -> dict[str, Any]:
+    """What one model reply did, without its content: tool names called, or the length of a text answer."""
+    calls = [str(c.get("name", "?"))[:60] for c in getattr(message, "tool_calls", None) or []]
+    if calls:
+        return {"tool_calls": calls}
+    content = getattr(message, "content", "")
+    text = (
+        content
+        if isinstance(content, str)
+        else "".join(part.get("text", "") if isinstance(part, dict) else str(part) for part in content)
+    )
+    return {"text_chars": len(text)}
 
 
 BROKEN_CALL_NOTE = (
@@ -324,7 +342,10 @@ def make_tools(
     domain_id: str,
     need_ids: set[str],
     listed_types: set[str],
+    type_capabilities: dict[str, list[str]] | None = None,
 ) -> list[BaseTool]:
+    type_capabilities = type_capabilities or {}
+
     @tool
     async def plan_searches(meaning: str, phrasings: list[str], avoid: list[str]) -> dict[str, Any]:
         """Before searching: what the need means in practice, 3-6 ways to search for it (synonyms, researchers'
@@ -378,10 +399,13 @@ def make_tools(
     async def read_passage(passage_id: str) -> dict[str, Any]:
         """Read the text of one passage that a search in this run returned."""
         if passage_id not in audit.returned:
+            audit.events.append({"tool": "read_passage", "status": "invalid"})
             return {"status": "invalid", "message": "Only passages returned by a search in this run can be read."}
         if passage_id in audit.read_ids:
+            audit.events.append({"tool": "read_passage", "status": "already_read", "passage_id": passage_id})
             return {"status": "already_read", "passage_id": passage_id}
         if audit.reads >= audit.limits.reads:
+            audit.events.append({"tool": "read_passage", "status": "limit_reached"})
             return {"status": "limit_reached", "message": "No reads left. Propose now."}
         audit.reads += 1
         try:
@@ -444,8 +468,8 @@ def make_tools(
                 "analysis_label": item["analysis_label"].strip(),
                 "listed": item["analysis_type_id"] in listed_types,
                 "evidence": [evidence_link(pid, audit, domain_id) for pid in dict.fromkeys(item["citations"])],
-                "capability_ids": [],
-                "registry": "not used",
+                "capability_ids": list(type_capabilities.get(item["analysis_type_id"], [])),
+                "registry": "reviewed analysis type" if type_capabilities.get(item["analysis_type_id"]) else "not used",
                 "reason": item["reason"].strip(),
                 "reason_is_model_account": True,
                 "assumptions_and_gaps": item["assumptions_and_gaps"],
@@ -462,7 +486,13 @@ def build_prompt(summary: dict[str, Any], analysis_types: dict[str, dict[str, An
         f"- {n['id']}: {n['label']}" + (f"\n  community's words: {', '.join(n['terms'])}" if n.get("terms") else "")
         for n in summary["information_needs"]
     )
-    listed = "\n".join(f"- {t['id']}: {t.get('label', '')}" for t in analysis_types.values()) or "- (none reviewed yet)"
+    listed = (
+        "\n".join(
+            f"- {t['id']}: {t.get('label', '')}" + (" (a model for it can be run)" if t.get("capability_ids") else "")
+            for t in analysis_types.values()
+        )
+        or "- (none reviewed yet)"
+    )
     return (
         f"Recovery phase: {summary.get('phase', 'unknown')}\n"
         f"Summary of the community's concerns (roles only):\n{summary['summary'].strip()}\n\n"
@@ -509,6 +539,7 @@ async def run_recommend(
         domain_id=domain_id,
         need_ids={n["id"] for n in summary["information_needs"]},
         listed_types=set(analysis_types),
+        type_capabilities={k: list(t.get("capability_ids") or []) for k, t in analysis_types.items()},
     )
     started = time.monotonic()
     status, reason = "completed", None
@@ -542,6 +573,7 @@ async def run_recommend(
         "corpus_versions": sorted(audit.corpus_versions),
         "tool_sets": audit.seen_tool_sets,
         "tool_events": audit.events,
+        "turns": audit.turns,
         "model_turns": audit.model_turns,
         "searches": audit.searches,
         "reads": audit.reads,

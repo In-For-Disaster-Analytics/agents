@@ -41,7 +41,15 @@ CATALOG_WRITES_FLAG = "DYNAMO_ENABLE_CATALOG_WRITES"
 OVERLAY_FILES = ("side_effects", "artifact_types", "human_steps", "catalog_findings", "serves")
 CITATION_FIELDS = ("file", "line", "method", "statement", "file_sha256")
 MIN_SECRET_LENGTH = 16
-LIVE_MODEL_QUERIES = ("model", "transcribe", "groundwater", "formulation", "modflow")
+LIVE_MODEL_QUERIES = (
+    "model",
+    "transcribe",
+    "groundwater",
+    "formulation",
+    "modflow",
+    "debris volume",
+    "household dislocation",
+)
 
 
 @dataclass(frozen=True)
