@@ -1,0 +1,33 @@
+{
+  "schema_version": "1",
+  "steps": [
+    {
+      "consumes": [
+        "lexicon__term_set"
+      ],
+      "description": "A person reviews the lexicon that Formulation draft produced before it is used.",
+      "id": "human:lexicon_review",
+      "label": "Lexicon review",
+      "produces_artifacts": [
+        "reviewed_lexicon"
+      ],
+      "reviews": [
+        "lexicon__term_set"
+      ]
+    },
+    {
+      "consumes_artifacts": [
+        "dfc_target_set"
+      ],
+      "description": "A person confirms the extracted DFC target values against the adopted source document.",
+      "id": "human:dfc_target_confirmation",
+      "label": "DFC target confirmation",
+      "produces_artifacts": [
+        "confirmed_dfc_target_set"
+      ],
+      "reviews": [
+        "dfc_target_set"
+      ]
+    }
+  ]
+}

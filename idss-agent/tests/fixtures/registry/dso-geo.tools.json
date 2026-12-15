@@ -1,0 +1,263 @@
+[
+  {
+    "description": "Reverse-geocode one coordinate pair to a place label.",
+    "inputSchema": {
+      "properties": {
+        "lat": {
+          "title": "lat",
+          "type": "number"
+        },
+        "lon": {
+          "title": "lon",
+          "type": "number"
+        }
+      },
+      "required": [
+        "lat",
+        "lon"
+      ],
+      "type": "object"
+    },
+    "name": "reverse_geocode"
+  },
+  {
+    "description": "Reverse-geocode a bounding box.",
+    "inputSchema": {
+      "properties": {
+        "bbox": {
+          "title": "bbox",
+          "type": "string"
+        }
+      },
+      "required": [
+        "bbox"
+      ],
+      "type": "object"
+    },
+    "name": "reverse_geocode_bbox"
+  },
+  {
+    "description": "Extract raster metadata for a CKAN resource.",
+    "inputSchema": {
+      "properties": {
+        "resource_id": {
+          "title": "resource_id",
+          "type": "string"
+        },
+        "tapis_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tapis Token"
+        }
+      },
+      "required": [
+        "resource_id"
+      ],
+      "type": "object"
+    },
+    "name": "gdalinfo_extract"
+  },
+  {
+    "description": "Extract raster metadata from a temporary URL.",
+    "inputSchema": {
+      "properties": {
+        "tapis_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tapis Token"
+        },
+        "url": {
+          "title": "url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "type": "object"
+    },
+    "name": "gdalinfo_from_url"
+  },
+  {
+    "description": "Extract metadata for several resources.",
+    "inputSchema": {
+      "properties": {
+        "resource_ids": {
+          "title": "resource_ids",
+          "type": "array"
+        },
+        "tapis_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tapis Token"
+        }
+      },
+      "required": [
+        "resource_ids"
+      ],
+      "type": "object"
+    },
+    "name": "gdalinfo_summary"
+  },
+  {
+    "description": "Poll one actor execution.",
+    "inputSchema": {
+      "properties": {
+        "execution_id": {
+          "title": "execution_id",
+          "type": "string"
+        },
+        "tapis_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tapis Token"
+        }
+      },
+      "required": [
+        "execution_id"
+      ],
+      "type": "object"
+    },
+    "name": "get_execution_status"
+  },
+  {
+    "description": "Reproject a raster and register the output in CKAN.",
+    "inputSchema": {
+      "properties": {
+        "resource_id": {
+          "title": "resource_id",
+          "type": "string"
+        },
+        "tapis_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tapis Token"
+        }
+      },
+      "required": [
+        "resource_id"
+      ],
+      "type": "object"
+    },
+    "name": "reproject_raster"
+  },
+  {
+    "description": "Convert a raster to a cloud-optimized GeoTIFF.",
+    "inputSchema": {
+      "properties": {
+        "resource_id": {
+          "title": "resource_id",
+          "type": "string"
+        },
+        "tapis_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tapis Token"
+        }
+      },
+      "required": [
+        "resource_id"
+      ],
+      "type": "object"
+    },
+    "name": "convert_to_cog"
+  },
+  {
+    "description": "Clip a raster to a bounding box.",
+    "inputSchema": {
+      "properties": {
+        "resource_id": {
+          "title": "resource_id",
+          "type": "string"
+        },
+        "tapis_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tapis Token"
+        }
+      },
+      "required": [
+        "resource_id"
+      ],
+      "type": "object"
+    },
+    "name": "clip_raster"
+  },
+  {
+    "description": "Build raster overviews.",
+    "inputSchema": {
+      "properties": {
+        "resource_id": {
+          "title": "resource_id",
+          "type": "string"
+        },
+        "tapis_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tapis Token"
+        }
+      },
+      "required": [
+        "resource_id"
+      ],
+      "type": "object"
+    },
+    "name": "build_overviews"
+  }
+]

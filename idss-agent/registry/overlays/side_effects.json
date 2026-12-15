@@ -1,0 +1,283 @@
+{
+  "entries": {
+    "http:svo-adapter:GET:/dfc-targets": {
+      "argument_template": [
+        "gma_id",
+        "aquifer",
+        "metric",
+        "limit"
+      ],
+      "citation": {
+        "file": "monorepo/svo-adapter-service/app/main.py",
+        "file_sha256": "65406b0b8bb274c9d5a5fdcb55e583dc05c6d24925af0a1ecf6efe9066a137cf",
+        "line": 1055,
+        "method": "GET",
+        "statement": "The handler reads a bundled JSON file and filters it. The handler does not insert, update or delete."
+      },
+      "route": "GET /dfc-targets",
+      "side_effect": "read"
+    },
+    "http:svo-adapter:GET:/objectives": {
+      "argument_template": [],
+      "citation": {
+        "file": "monorepo/svo-adapter-service/app/main.py",
+        "file_sha256": "65406b0b8bb274c9d5a5fdcb55e583dc05c6d24925af0a1ecf6efe9066a137cf",
+        "line": 1089,
+        "method": "GET",
+        "statement": "The handler reads a bundled JSON file and returns it. The handler does not insert, update or delete."
+      },
+      "route": "GET /objectives",
+      "side_effect": "read"
+    },
+    "mcp:dso-ckan:package_search": {
+      "argument_template": [
+        "q",
+        "rows"
+      ],
+      "citation": {
+        "file": "mcp-suite/servers/ckan/src/dso_ckan_mcp/tools/read.py",
+        "file_sha256": "679c8e07b17c14fa66ec77ec1c096774fcdf9b040aa33c40b64fe7df50be0ecb",
+        "line": 97,
+        "method": "GET",
+        "statement": "The tool makes one CKAN Action API GET (package_search) and returns the result; the handler does not insert, update or delete anything."
+      },
+      "route": "GET package_search",
+      "side_effect": "read"
+    },
+    "mcp:dso-ckan:package_show": {
+      "argument_template": [
+        "id"
+      ],
+      "citation": {
+        "file": "mcp-suite/servers/ckan/src/dso_ckan_mcp/tools/read.py",
+        "file_sha256": "679c8e07b17c14fa66ec77ec1c096774fcdf9b040aa33c40b64fe7df50be0ecb",
+        "line": 118,
+        "method": "GET",
+        "statement": "The tool makes one CKAN Action API GET (package_show) and returns the result; the handler does not insert, update or delete anything."
+      },
+      "route": "GET package_show",
+      "side_effect": "read"
+    },
+    "mcp:dso-ckan:schema_create_package": {
+      "basis": "CKAN write tools (server instructions)",
+      "route": "",
+      "side_effect": "catalog_write"
+    },
+    "mcp:dso-ckan:schema_create_resource": {
+      "basis": "CKAN write tools (server instructions)",
+      "route": "",
+      "side_effect": "catalog_write"
+    },
+    "mcp:dso-ckan:schema_update_package": {
+      "basis": "CKAN write tools (server instructions)",
+      "route": "",
+      "side_effect": "catalog_write"
+    },
+    "mcp:dso-dynamo:check_readiness": {
+      "basis": "svo-adapter main.py:1678 route, insert at 1690 (spec 2026-12-09)",
+      "route": "POST /readiness/check",
+      "side_effect": "record_write"
+    },
+    "mcp:dso-dynamo:create_adapter_plan": {
+      "basis": "svo-adapter main.py:1700 route, inserts at 1722 and 1729",
+      "route": "POST /plans",
+      "side_effect": "record_write"
+    },
+    "mcp:dso-dynamo:create_configuration_setup": {
+      "basis": "Server instructions: configure and author tools write catalog objects",
+      "route": "",
+      "side_effect": "catalog_write"
+    },
+    "mcp:dso-dynamo:create_etl_function_piece": {
+      "basis": "Server instructions: configure and author tools write catalog objects",
+      "route": "",
+      "side_effect": "catalog_write"
+    },
+    "mcp:dso-dynamo:create_etl_piece": {
+      "basis": "Server instructions: configure and author tools write catalog objects",
+      "route": "",
+      "side_effect": "catalog_write"
+    },
+    "mcp:dso-dynamo:create_model": {
+      "basis": "Server instructions: configure and author tools write catalog objects",
+      "route": "",
+      "side_effect": "catalog_write"
+    },
+    "mcp:dso-dynamo:create_scenario": {
+      "basis": "Tool description: submitting a run starts real compute on Tapis",
+      "route": "",
+      "side_effect": "compute"
+    },
+    "mcp:dso-dynamo:create_standard_variable": {
+      "basis": "Server instructions: configure and author tools write catalog objects",
+      "route": "",
+      "side_effect": "catalog_write"
+    },
+    "mcp:dso-dynamo:delete_etl_function_piece": {
+      "basis": "Delete tools are excluded from the registry",
+      "route": "",
+      "side_effect": "delete"
+    },
+    "mcp:dso-dynamo:find_reachable_variables": {
+      "argument_template": [
+        "data_object_id"
+      ],
+      "citation": {
+        "file": "monorepo/svo-adapter-service/app/main.py",
+        "file_sha256": "65406b0b8bb274c9d5a5fdcb55e583dc05c6d24925af0a1ecf6efe9066a137cf",
+        "line": 2143,
+        "method": "GET",
+        "statement": "The handler runs two GraphQL queries and an in-memory search. The handler does not insert, update or delete."
+      },
+      "route": "GET /reachable/{data_object_id}",
+      "side_effect": "read"
+    },
+    "mcp:dso-dynamo:find_sources_for_target": {
+      "argument_template": [
+        "standard_variable_uri",
+        "unit",
+        "format"
+      ],
+      "citation": {
+        "file": "monorepo/svo-adapter-service/app/main.py",
+        "file_sha256": "65406b0b8bb274c9d5a5fdcb55e583dc05c6d24925af0a1ecf6efe9066a137cf",
+        "line": 1784,
+        "method": "POST",
+        "statement": "A POST that only reads the transform registry (one query) and searches it in memory. The handler does not insert, update or delete."
+      },
+      "route": "POST /plans/discover-sources",
+      "side_effect": "read"
+    },
+    "mcp:dso-dynamo:find_targets_for_source": {
+      "argument_template": [
+        "standard_variable_uri",
+        "unit",
+        "format"
+      ],
+      "citation": {
+        "file": "monorepo/svo-adapter-service/app/main.py",
+        "file_sha256": "65406b0b8bb274c9d5a5fdcb55e583dc05c6d24925af0a1ecf6efe9066a137cf",
+        "line": 1736,
+        "method": "POST",
+        "statement": "A POST that only reads the transform registry (one query) and searches it in memory. The handler does not insert, update or delete."
+      },
+      "route": "POST /plans/discover",
+      "side_effect": "read"
+    },
+    "mcp:dso-dynamo:list_data_objects": {
+      "argument_template": [],
+      "citation": {
+        "file": "monorepo/svo-adapter-service/app/main.py",
+        "file_sha256": "65406b0b8bb274c9d5a5fdcb55e583dc05c6d24925af0a1ecf6efe9066a137cf",
+        "line": 1885,
+        "method": "GET",
+        "statement": "The handler runs one GraphQL query and returns the rows. The handler does not insert, update or delete."
+      },
+      "route": "GET /data-objects",
+      "side_effect": "read"
+    },
+    "mcp:dso-dynamo:list_standard_variables": {
+      "argument_template": [],
+      "citation": {
+        "file": "monorepo/svo-adapter-service/app/main.py",
+        "file_sha256": "65406b0b8bb274c9d5a5fdcb55e583dc05c6d24925af0a1ecf6efe9066a137cf",
+        "line": 2032,
+        "method": "GET",
+        "statement": "The handler runs two GraphQL queries and merges the results in memory. The handler does not insert, update or delete."
+      },
+      "route": "GET /standard-variables",
+      "side_effect": "read"
+    },
+    "mcp:dso-dynamo:plan_model_run": {
+      "basis": "Classified as a record write until the handler at main.py:2169 is read; the sibling planning routes insert records",
+      "route": "POST /plans/model-run",
+      "side_effect": "record_write"
+    },
+    "mcp:dso-dynamo:register_data_object": {
+      "basis": "Server instructions: configure and author tools write catalog objects",
+      "route": "",
+      "side_effect": "catalog_write"
+    },
+    "mcp:dso-dynamo:search_models": {
+      "argument_template": [
+        "query",
+        "limit"
+      ],
+      "citation": {
+        "file": "monorepo/semantic-search-service/main.py",
+        "file_sha256": "8376ed5fd5fe6a03ad964e542a9188aa38f5c142e952661e8163e5287308b4bd",
+        "line": 304,
+        "method": "GET",
+        "statement": "The handler only runs resolve_region_ids and search_target (SELECT queries). The handler does not insert, update or delete; the only UPDATE statements in the file (lines 221 and 227) are in index_catalog_embeddings, a background refresh this route does not call."
+      },
+      "route": "GET /search",
+      "side_effect": "read"
+    },
+    "mcp:dso-dynamo:search_standard_variables": {
+      "argument_template": [
+        "query",
+        "limit"
+      ],
+      "citation": {
+        "file": "monorepo/semantic-search-service/main.py",
+        "file_sha256": "8376ed5fd5fe6a03ad964e542a9188aa38f5c142e952661e8163e5287308b4bd",
+        "line": 304,
+        "method": "GET",
+        "statement": "The handler only runs resolve_region_ids and search_target (SELECT queries). The handler does not insert, update or delete; the only UPDATE statements in the file (lines 221 and 227) are in index_catalog_embeddings, a background refresh this route does not call."
+      },
+      "route": "GET /search",
+      "side_effect": "read"
+    },
+    "mcp:dso-dynamo:submit_etl_workflow": {
+      "basis": "Tool description: submitting a run starts real compute on Tapis",
+      "route": "",
+      "side_effect": "compute"
+    },
+    "mcp:dso-dynamo:submit_run_plan": {
+      "basis": "Tool description: submitting a run starts real compute on Tapis",
+      "route": "",
+      "side_effect": "compute"
+    },
+    "mcp:dso-dynamo:update_setup_parameters": {
+      "basis": "Server instructions: configure and author tools write catalog objects",
+      "route": "",
+      "side_effect": "catalog_write"
+    },
+    "mcp:dso-geo:build_overviews": {
+      "basis": "Transform tools register new CKAN resources when they finish (server instructions)",
+      "route": "",
+      "side_effect": "catalog_write"
+    },
+    "mcp:dso-geo:clip_raster": {
+      "basis": "Transform tools register new CKAN resources when they finish (server instructions)",
+      "route": "",
+      "side_effect": "catalog_write"
+    },
+    "mcp:dso-geo:convert_to_cog": {
+      "basis": "Transform tools register new CKAN resources when they finish (server instructions)",
+      "route": "",
+      "side_effect": "catalog_write"
+    },
+    "mcp:dso-geo:gdalinfo_extract": {
+      "basis": "Dispatches an Abaco compute actor execution",
+      "route": "",
+      "side_effect": "compute"
+    },
+    "mcp:dso-geo:gdalinfo_from_url": {
+      "basis": "Dispatches an Abaco compute actor execution",
+      "route": "",
+      "side_effect": "compute"
+    },
+    "mcp:dso-geo:gdalinfo_summary": {
+      "basis": "Dispatches an Abaco compute actor execution",
+      "route": "",
+      "side_effect": "compute"
+    },
+    "mcp:dso-geo:reproject_raster": {
+      "basis": "Transform tools register new CKAN resources when they finish (server instructions)",
+      "route": "",
+      "side_effect": "catalog_write"
+    }
+  },
+  "schema_version": "1"
+}

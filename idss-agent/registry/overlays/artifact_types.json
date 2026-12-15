@@ -1,0 +1,15 @@
+{
+  "entries": {
+    "http:svo-adapter:GET:/dfc-targets": {
+      "produces": [
+        "dfc_target_set"
+      ]
+    },
+    "http:svo-adapter:GET:/objectives": {
+      "produces": [
+        "dfc_objective_spec"
+      ]
+    }
+  },
+  "schema_version": "1"
+}
