@@ -22,6 +22,7 @@ from __future__ import annotations
 import json
 import time
 from collections.abc import Awaitable, Callable, Mapping
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -33,6 +34,8 @@ from idss_agent.services import TrialError
 from idss_agent.wildfire.recommend import Limits, RecommendAudit
 
 # DSO tools the agent may use, by server, with how many calls each allows. Reads first, then the three writes.
+# Reads: calls allowed in each helper task (counted again for every task a helper is given, so a later task
+# is not left without searches by an earlier one). The run's token ceiling bounds the whole run.
 READ_TOOLS: dict[str, dict[str, int]] = {
     "dynamo": {
         "search_models": 6,
@@ -234,12 +237,52 @@ class ComposeAudit(RecommendAudit):
     status_takes_token: bool = True  # whether get_run_status declares a token argument
     broken_call_retries: int = 2  # a refused, half-written tool call is asked again twice, saying why
     allowed_tool_sets: list[frozenset[str]] = field(default_factory=list)  # the coordinator's and each helper's
+    caps: dict[str, int] = field(default_factory=dict)  # tool or helper -> calls allowed (per run or per task)
+    per_task: set[str] = field(default_factory=set)  # tools whose calls are counted per helper task
 
-    def allow(self, name: str, cap: int) -> bool:
-        if self.calls.get(name, 0) >= cap:
+    def _counts(self, name: str) -> dict[str, int]:
+        """Where a tool's calls are counted: the current helper task's own counts for a per-task tool, else the
+        run's. Outside a helper task (a tool called directly) every count is the run's."""
+        task = _TASK_CALLS.get()
+        return task if name in self.per_task and task is not None else self.calls
+
+    def allow(self, name: str, cap: int, per_task: bool = False) -> bool:
+        self.caps[name] = cap
+        if per_task:
+            self.per_task.add(name)
+        counts = self._counts(name)
+        if counts.get(name, 0) >= cap:
             return False
-        self.calls[name] = self.calls.get(name, 0) + 1
+        counts[name] = counts.get(name, 0) + 1
+        if counts is not self.calls:
+            self.calls[name] = self.calls.get(name, 0) + 1  # the run's total, for the record
         return True
+
+    def used_up(self, name: str) -> bool:
+        """Whether a tool has no calls left: it is then left out of the tools a model is shown."""
+        return name in self.caps and self._counts(name).get(name, 0) >= self.caps[name]
+
+    def hide_used_up(self):
+        """Leave tools with no calls left out of each model turn. A model shown a tool it may no longer call
+        calls it again and again, and every refused call re-sends the whole conversation; without it, the
+        model writes its report."""
+        from langchain.agents.middleware import wrap_model_call
+
+        from idss_agent.agents import _tool_name
+
+        @wrap_model_call
+        async def hide(request, handler):
+            shown = [t for t in request.tools or [] if not self.used_up(_tool_name(t))]
+            if len(shown) == len(request.tools or []):
+                return await handler(request)
+            return await handler(request.override(tools=shown))
+
+        return hide
+
+
+# The current helper task's own read counts; unset outside a helper task. A context variable, so helper tasks
+# that run at the same time each keep their own.
+_TASK_CALLS: ContextVar[dict[str, int] | None] = ContextVar("compose_task_calls", default=None)
 
 
 def flow_key(steps: Any) -> str:
@@ -292,7 +335,11 @@ def make_tools(
             name = entry["name"]
             if name not in reads and name not in writes:
                 continue
-            tools.append(_tool(server, entry, reads.get(name) or writes[name], name in writes, call, audit, token))
+            cap = reads.get(name) or writes[name]
+            audit.caps[name] = cap
+            if name in reads:
+                audit.per_task.add(name)
+            tools.append(_tool(server, entry, cap, name in writes, call, audit, token))
     if not tools:
         raise TrialError("No allowed DSO tools were listed")
     return tools
@@ -359,9 +406,10 @@ def _tool(server, entry, cap, is_write, call, audit, token) -> BaseTool:
             # Refused here, before any run starts: an area not read from the data was estimated or invented.
             audit.events.append({"tool": name, "status": "no_area_read"})
             return NO_AREA_READ
-        if not audit.allow(name, cap):
+        if not audit.allow(name, cap, per_task=not is_write):
             audit.events.append({"tool": name, "status": "limit_reached"})
-            return {"status": "limit_reached", "reason": f"{name} may be called {cap} times"}
+            scope = "in one task" if not is_write else "in this run"
+            return {"status": "limit_reached", "reason": f"{name} may be called {cap} times {scope}"}
         sent = {k: v for k, v in arguments.items() if k not in HIDDEN_ARGS}
         # Only a tool that takes a token is given one: a server refuses an argument a tool does not declare.
         full = {**sent, "tapis_token": token()} if takes_token else dict(sent)
@@ -459,11 +507,19 @@ def _helper(name, system, own, description, model, audit) -> BaseTool:
 
         started = time.monotonic()
         agent = create_deep_agent(
-            model=model, tools=own, system_prompt=system, middleware=[audit.middleware(name)], subagents=[]
+            model=model,
+            tools=own,
+            system_prompt=system,
+            middleware=[audit.middleware(name), audit.hide_used_up()],
+            subagents=[],
         )
-        state = await agent.ainvoke(
-            {"messages": [HumanMessage(content=task)]}, config={"recursion_limit": RECURSION_LIMIT}
-        )
+        counts = _TASK_CALLS.set({})  # this task's reads start from zero
+        try:
+            state = await agent.ainvoke(
+                {"messages": [HumanMessage(content=task)]}, config={"recursion_limit": RECURSION_LIMIT}
+            )
+        finally:
+            _TASK_CALLS.reset(counts)
         report = _final_text(state)
         audit.events.append(
             {
@@ -489,15 +545,21 @@ def build_agent(model, tools: list[BaseTool], audit: ComposeAudit):
     if not hasattr(model, "set_audit"):
         raise TrialError("Model does not support final tool binding audit")
     helpers = make_helpers(model, tools, audit)
-    # Each agent must be shown exactly its own tools (no harness extras): checked at every binding.
+    # Each agent may be shown only its own tools (no harness extras), less any with no calls left: checked at
+    # every binding.
     audit.expected_tools = frozenset(h.name for h in helpers)
+    audit.caps.update({h.name: HELPER_CALLS[h.name] for h in helpers})
     audit.allowed_tool_sets = [audit.expected_tools] + [
         frozenset(t.name for t in tools if t.name in HELPERS[h.name][1]) for h in helpers
     ]
     model.set_audit(audit)
     configure_deep_profile()
     return create_deep_agent(
-        model=model, tools=helpers, system_prompt=SYSTEM, middleware=[audit.middleware("coordinator")], subagents=[]
+        model=model,
+        tools=helpers,
+        system_prompt=SYSTEM,
+        middleware=[audit.middleware("coordinator"), audit.hide_used_up()],
+        subagents=[],
     )
 
 

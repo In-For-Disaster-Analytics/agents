@@ -562,3 +562,101 @@ def test_a_tool_error_in_words_reaches_the_agent_without_tokens():
     got = _mcp_answer(result)
     assert got["error"] == "tool_error" and "Unexpected keyword argument" in got["message"] and "poll" in got["message"]
     assert jwt not in got["message"] and "<token>" in got["message"]
+
+
+class _ToolRequest:
+    """A model request that carries tools, as the used-up-tool middleware reads it."""
+
+    def __init__(self, tools):
+        self.tools = tools
+
+    def override(self, tools):
+        return _ToolRequest(tools)
+
+
+def _shown_tools(audit, names):
+    from langchain_core.tools import StructuredTool
+
+    async def noop() -> str:
+        return ""
+
+    tools = [StructuredTool.from_function(coroutine=noop, name=n, description=n) for n in names]
+    seen = []
+
+    async def handler(request):
+        seen.append(sorted(t.name for t in request.tools))
+        return "ok"
+
+    middleware = audit.hide_used_up()
+    call = getattr(middleware, "awrap_model_call", None) or middleware.wrap_model_call
+    asyncio.run(call(_ToolRequest(tools), handler))
+    return seen[0]
+
+
+def test_a_tool_with_no_calls_left_is_no_longer_shown():
+    audit = ComposeAudit()
+    audit.caps = {"search_models": 2, "propose_for_flow": 5}
+    assert _shown_tools(audit, ["propose_for_flow", "search_models"]) == ["propose_for_flow", "search_models"]
+    assert audit.allow("search_models", 2) and audit.allow("search_models", 2)
+    assert not audit.allow("search_models", 2)
+    assert audit.used_up("search_models") and not audit.used_up("propose_for_flow")
+    assert _shown_tools(audit, ["propose_for_flow", "search_models"]) == ["propose_for_flow"]
+
+
+def test_every_tool_gets_its_cap_recorded_before_any_call():
+    audit = ComposeAudit(limits=COMPOSE_LIMITS)
+    make_tools(LISTED, FakeDSO(), audit, lambda: "tok")
+    assert audit.caps and all(not audit.used_up(name) for name in audit.caps)
+
+
+def test_an_agent_may_be_shown_part_of_its_own_tools_but_nothing_else():
+    from idss_agent.agents import tools_allowed
+
+    audit = ComposeAudit()
+    audit.allowed_tool_sets = [frozenset({"scout", "build"}), frozenset({"search_models", "propose_for_flow"})]
+    assert tools_allowed(audit, frozenset({"scout"}))
+    assert tools_allowed(audit, frozenset({"propose_for_flow"}))
+    assert not tools_allowed(audit, frozenset({"propose_for_flow", "scout"}))
+    assert not tools_allowed(audit, frozenset({"submit_etl_workflow"}))
+
+
+def test_reads_are_counted_per_helper_task_and_writes_per_run():
+    from idss_agent.wildfire.compose import _TASK_CALLS
+
+    audit = ComposeAudit()
+
+    def one_task():
+        token = _TASK_CALLS.set({})
+        try:
+            searches = [audit.allow("search_models", 2, per_task=True) for _ in range(3)]
+            hidden = audit.used_up("search_models")
+            wrote = audit.allow("create_etl_flow", 1)
+            return searches, hidden, wrote
+        finally:
+            _TASK_CALLS.reset(token)
+
+    assert one_task() == ([True, True, False], True, True)
+    # A second task gets its own searches back, but not the write the first task used.
+    assert one_task() == ([True, True, False], True, False)
+    assert audit.calls == {"search_models": 4, "create_etl_flow": 1}
+    # Outside any task the run-wide counts apply: four searches against a cap of two.
+    assert audit.used_up("search_models") and audit.used_up("create_etl_flow")
+
+
+def test_helper_tasks_running_at_the_same_time_keep_their_own_counts():
+    from idss_agent.wildfire.compose import _TASK_CALLS
+
+    audit = ComposeAudit()
+
+    async def task(started, other_started):
+        _TASK_CALLS.set({})
+        first = audit.allow("search_models", 1, per_task=True)
+        started.set()
+        await other_started.wait()
+        return first, audit.allow("search_models", 1, per_task=True)
+
+    async def both():
+        a, b = asyncio.Event(), asyncio.Event()
+        return await asyncio.gather(task(a, b), task(b, a))
+
+    assert asyncio.run(both()) == [(True, False), (True, False)]
