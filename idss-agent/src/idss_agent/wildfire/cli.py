@@ -24,7 +24,7 @@ GATE_MODELS = (MODEL, "gpt-oss-120b", "Qwen3-235B-A22B-Instruct-2507", "DeepSeek
 # Reported tokens, all wildfire work. Spec v0.3: 600,000. User raised it to 1M, then 2M (2026-12-10); 2.2M, 2.4M,
 # then 2.45M (2026-12-11) for P2-P4 on the 377-paper corpus; 3.05M, 3.25M, then 3.4M (2026-12-14) for A8 compose
 # runs of up to 1M.
-TOTAL_CEILING = 3_400_000
+TOTAL_CEILING = 4_200_000
 
 
 def _file_name(name: str) -> str:

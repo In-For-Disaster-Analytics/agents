@@ -131,10 +131,13 @@ class RunAudit:
 
 
 def tools_allowed(audit: Any, names: frozenset[str]) -> bool:
-    """Whether a model may be shown exactly these tools: the audit's one expected set, or, for a run with
-    helper agents, one of its `allowed_tool_sets` (each agent's own set)."""
-    allowed = getattr(audit, "allowed_tool_sets", None) or (audit.expected_tools,)
-    return frozenset(names) in {frozenset(item) for item in allowed}
+    """Whether a model may be shown these tools: exactly the audit's one expected set or, for a run with
+    helper agents, any part of one of its `allowed_tool_sets` (each agent's own set, less tools it may no
+    longer call)."""
+    allowed = getattr(audit, "allowed_tool_sets", None)
+    if allowed:
+        return any(frozenset(names) <= frozenset(item) for item in allowed)
+    return frozenset(names) == frozenset(audit.expected_tools)
 
 
 class BoundedChatOpenAI(ChatOpenAI):
