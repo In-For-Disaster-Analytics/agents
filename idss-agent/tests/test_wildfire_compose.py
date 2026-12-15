@@ -312,12 +312,14 @@ def test_each_model_turn_records_its_request_size_and_usage_but_no_content():
     record, _ = _run(HAPPY)
     turns = record["turns"]
     assert len(turns) == record["model_turns"] > 1
-    assert all(set(t) == {"messages", "chars", "input_tokens", "output_tokens", "agent"} for t in turns)
+    assert all(set(t) == {"messages", "chars", "input_tokens", "output_tokens", "agent", "reply"} for t in turns)
     coordinator = [t for t in turns if t["agent"] == "coordinator"]
     assert (
         coordinator[-1]["messages"] > coordinator[0]["messages"] and coordinator[-1]["chars"] > coordinator[0]["chars"]
     )
-    assert all(isinstance(v, int) for t in turns for k, v in t.items() if k != "agent")
+    assert all(isinstance(v, int) for t in turns for k, v in t.items() if k not in ("agent", "reply"))
+    # A reply is described by tool names or a text length, never its content.
+    assert all(set(t["reply"]) <= {"tool_calls", "text_chars"} for t in turns)
 
 
 def test_a_run_stopped_by_its_limits_still_returns_its_record(monkeypatch):

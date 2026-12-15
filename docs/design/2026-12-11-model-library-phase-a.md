@@ -332,3 +332,51 @@ change needed to reference analysis types is listed in step A6 for review.
 - **Risk found:** the groundwater actor `dso-geo-gdal` (`z8LGLpm7lVqrK`) uses `gdal-actor:latest`, which now points
   to the main build. Main lacks `eac4ad0` (older drain-label support in groundwater budget files). Pin that actor,
   or merge `eac4ad0` into main.
+
+### 2026-12-15 (A7 and A8 results; Phase A status; Claude)
+
+- **A7 done (2026-12-14):** the 5-step flow (debris volume, cut census blocks, expand housing units, cut block-group
+  shares, IN-CORE dislocation) was built from DYNAMO's answers, passed `/flows/check` and ran through the SVO adapter
+  (debris job `986d50bd`, dislocation job `8f703696`).
+- **A8 done:** the agent (gpt-oss-120b) composed the same 5 steps from the debris and housing needs with no flow given
+  to it. Two successful runs; both runs' four output files are byte-identical to A7's.
+  - First run 745,336 tokens; it failed once with "STUDY_AREA must be a JSON dict" and resubmitted.
+  - Fixes since then: `study_area` declared as a required object on the three toolkit steps and checked at submit
+    (monorepo #568); search answers shortened (mcp-suite #23); read limits counted per helper task and used-up tools
+    hidden (agents #9); run ceiling 4,200,000 tokens.
+  - Rerun `20261215T034817Z-0d732ebc`: 429,631 tokens (scout 207,687, build 185,273, 33 model turns), no failed
+    submit, judge: same steps as the reference, flow check passed. Ledger 3,566,559 of 4,200,000.
+  - The post-fire elevation file (550 MB) now lives on CKAN (resource `2115e883`, sha256 checked) instead of WebODM.
+- **Criterion 4 (met, see below):** `registry/overlays/analysis_types.json` gains `debris-volume-estimation` →
+  `model:mint/post-fire-debris-volume-cfg` and `temporary-housing-demand-estimation` →
+  `model:mint/household-dislocation-in-core-cfg`, reviewed by the user (wmobley, 2026-12-15). A recommendation of a
+  reviewed type copies that type's model IDs from the list; the agent never supplies them. The registry's live model
+  search now includes "debris volume" and "household dislocation" so snapshots contain both models.
+  - Gate run `20261215T120251Z-d9c68683` (P1 summary, by need, gpt-oss-120b, 77,503 tokens): **debris met** — the
+    agent chose `debris-volume-estimation` with 2 read citations and the record carries
+    `model:mint/post-fire-debris-volume-cfg`.
+  - **Housing not met:** the housing run stopped at the per-need limit of 40,000 tokens (41,463; 2 searches, 4 reads,
+    one proposal refused as too early, none accepted). A retry (`20261215T120537Z-8a55ba37`) used exactly the same
+    tokens and stopped the same way. Earlier P1 housing runs finished in 7 turns and about 21,000 tokens, before the
+    listed types appeared in the prompt.
+  - The per-need token limit was raised to 60,000 (user approved) and housing rerun (`20261215T124059Z-f91f4b00`):
+    identical stop at 41,463 tokens. The limit actually reached is the **12 model turns**: 8 logged tool turns plus 4
+    turns with no logged tool call. The run record does not say which limit fired or what those 4 turns were.
+  - Fix (user approved): the stop reason now names the limit that fired; each turn records what the reply did (tool
+    names or text length, never content); refused passage reads are logged; the per-need turn limit is 16.
+  - Rerun `20261215T125342Z-bd281b73` (62,310 tokens, 16 turns): **housing met** — the agent chose
+    `temporary-housing-demand-estimation` with 2 read citations and the record carries
+    `model:mint/household-dislocation-in-core-cfg`. The turn log shows the 4 earlier unexplained turns: 4
+    `read_passage` calls refused without a log entry (already read or never returned), now logged.
+  - **Criterion 4 is met** for both needs: debris (`20261215T120251Z-d9c68683`) and housing (`20261215T125342Z-bd281b73`).
+    The housing run used all 16 turns and 62,310 tokens (over the 60,000 checked before each turn): it still spends
+    turns on re-reads.
+- **Open: the pipeline does not reproduce A5's labels.** A7 and A8 report 116 houses: 52 burned, 39 standing,
+  25 unclear (offset 17.59 m, as before). A5 on the same survey gave 133 houses: 51 / 59 / 5. The pipeline runs applied
+  no grid shift (`pre_shift_cells` 0; A5 passed −1.501 m east, −1.001 m north), which likely explains most unclear
+  houses; why 116 footprints instead of 133 is not yet known. Dislocation: 39.5 households (35–42) of 52 in burned
+  buildings, inside the criterion-2 bound, but it inherits the 25 left-out houses. Criterion 1 has not been rechecked
+  for the pipeline output.
+- **Open: agent's study area.** The agent's chosen area covers 16.5 % of the reference area in both runs
+  (`area_size_ratio` 0.2), though the outputs still match A7's; why is not yet known.
+- **Still open from before:** DesignSafe drone data license (outputs stay private); catalog admin for rollback.

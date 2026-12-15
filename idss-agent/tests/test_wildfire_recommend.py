@@ -113,14 +113,14 @@ def _hide_harness_tools_for_scripted_model():
 _hide_harness_tools_for_scripted_model()
 
 
-def _run(script, literature=None, audit=None):
+def _run(script, literature=None, audit=None, analysis_types=None):
     literature = literature or FakeLiterature()
     audit = audit or RecommendAudit()
     record = asyncio.run(
         run_recommend(
             ScriptedModel(script),
             SUMMARY,
-            {},
+            analysis_types or {},
             literature.search,
             literature.passage,
             domain_id="wildfire-recovery",
@@ -462,3 +462,90 @@ def test_a_run_that_read_nothing_gets_no_reminder():
     record, _, _ = _run(["I could not find anything."])
     assert record["status"] == "no_answer"
     assert not [e for e in record["tool_events"] if e["tool"] == "reminder"]
+
+
+LISTED_DEBRIS = {
+    "debris-volume-estimation": {
+        "id": "debris-volume-estimation",
+        "label": "Debris volume estimation",
+        "status": "reviewed",
+        "capability_ids": ["model:mint/post-fire-debris-volume-cfg"],
+    }
+}
+
+
+def test_a_listed_type_carries_the_reviewed_lists_model_ids_not_the_agents():
+    script = [
+        [("search_literature", {"question": "debris volume after wildfire"})],
+        [("read_passage", {"passage_id": "p1"})],
+        [("propose_recommendations", {"items": [_item(analysis_type_id="debris-volume-estimation")]})],
+        "DONE",
+    ]
+    record, _, _ = _run(script, analysis_types=LISTED_DEBRIS)
+    [rec] = record["recommendations"]
+    assert rec["listed"] is True
+    assert rec["capability_ids"] == ["model:mint/post-fire-debris-volume-cfg"]
+    assert rec["registry"] == "reviewed analysis type"
+
+
+def test_an_unlisted_type_gets_no_model_ids_even_when_listed_types_have_them():
+    record, _, _ = _run(HAPPY, analysis_types=LISTED_DEBRIS)
+    [rec] = record["recommendations"]
+    assert rec["capability_ids"] == [] and rec["registry"] == "not used" and rec["listed"] is False
+
+
+def test_prompt_says_which_listed_types_have_a_model():
+    prompt = recommend.build_prompt(SUMMARY, LISTED_DEBRIS)
+    assert "- debris-volume-estimation: Debris volume estimation (a model for it can be run)" in prompt
+
+
+def test_candidate_types_are_not_listed(tmp_path):
+    path = tmp_path / "analysis_types.json"
+    entry = {**LISTED_DEBRIS["debris-volume-estimation"], "status": "candidate"}
+    path.write_text(json.dumps({"analysis_types": [entry]}))
+    assert recommend.load_analysis_types(path) == {}
+
+
+def test_shipped_analysis_types_name_registry_model_ids():
+    from pathlib import Path
+
+    path = Path(__file__).parents[1] / "registry" / "overlays" / "analysis_types.json"
+    entries = json.loads(path.read_text())["analysis_types"]
+    assert len({e["id"] for e in entries}) == len(entries)
+    for entry in entries:
+        assert recommend.UNLISTED.match(f"unlisted:{entry['id']}")
+        assert entry["status"] in {"candidate", "reviewed"}
+        assert entry["capability_ids"] and all(c.startswith("model:mint/") for c in entry["capability_ids"])
+
+
+def test_turns_record_what_each_reply_did_without_its_content():
+    record, _, _ = _run(HAPPY)
+    replies = [t["reply"] for t in record["turns"]]
+    assert replies[0] == {"tool_calls": ["search_literature"]}
+    assert replies[-1] == {"text_chars": len("DONE")}
+    assert "debris volume after wildfire" not in json.dumps(record["turns"])
+
+
+def test_the_stop_reason_names_the_limit_that_fired():
+    script = [[("search_literature", {"question": f"q{i}"})] for i in range(3)]
+    record, _, _ = _run(script, audit=RecommendAudit(limits=Limits(model_turns=2)))
+    assert record["status"] == "stopped" and record["reason"] == "Model turn limit reached (2 turns)"
+    record, _, _ = _run(script, audit=RecommendAudit(limits=Limits(total_tokens=150)))
+    assert record["reason"] == "Token limit reached (150 tokens)"
+
+
+def test_need_runs_allow_sixteen_turns_and_sixty_thousand_tokens():
+    assert NEED_LIMITS.model_turns == 16 and NEED_LIMITS.total_tokens == 60_000
+
+
+def test_refused_reads_are_logged():
+    script = [
+        [("search_literature", {"question": "debris volume after wildfire"})],
+        [("read_passage", {"passage_id": "p1"})],
+        [("read_passage", {"passage_id": "p1"})],
+        [("read_passage", {"passage_id": "nope"})],
+        "DONE",
+    ]
+    record, _, _ = _run(script)
+    reads = [e["status"] for e in record["tool_events"] if e["tool"] == "read_passage"]
+    assert reads[-2:] == ["already_read", "invalid"]
